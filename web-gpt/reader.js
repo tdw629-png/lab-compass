@@ -205,7 +205,8 @@ const pending={};
    - site_rows(t, 기준 행 수)는 원본 행 배열을 돌려주고, 추가·수정분(LCRev)은 기존 lcMergeTable이 그대로 합침
    - 10초 안에 응답이 없거나 실패하면 내장 압축 자료(data/*.bin)로 대체 */
 const DB_TABLES=new Set([2,3,6,7,11,12,13,15,16,17,18]);
-const LCDB={source:{},failed:false};
+const LCDB={source:{},failed:false,err:''};
+function lcDbStatus(){const el=document.getElementById('lcDbStatus');if(!el)return;const v=Object.values(LCDB.source);el.textContent=v.includes('bin')?'데이터: 내장 자료 (DB 연결 실패)':v.length?'데이터: Supabase DB'+(v.every(s=>s==='supabase-cache')?' (저장본)':''):'';el.title=LCDB.err||''}
 const LCDB_CACHE='lc-db-v1',LCDB_PRE={};
 const dbCacheKey=t=>new Request(location.origin+'/__lcdb/site_rows/'+t+'/'+lcBaseCount[t]);
 async function dbFetch(t){
@@ -227,12 +228,12 @@ async function dbRows(t){
  if(LCDB_PRE[t]){const p=LCDB_PRE[t];delete LCDB_PRE[t];return p}
  try{
   const cached=await dbCached(t);
-  if(cached){LCDB.source[t]='supabase-cache';dbFetch(t).catch(()=>{});return cached}  // 저장본을 바로 쓰고 뒤에서 갱신
+  if(cached){LCDB.source[t]='supabase-cache';lcDbStatus();dbFetch(t).catch(()=>{});return cached}  // 저장본을 바로 쓰고 뒤에서 갱신
   const t0=Date.now();let rows;
   try{rows=await dbFetch(t)}catch(e){if(e.code==='no_mcp'||Date.now()-t0>20000)throw e;rows=await dbFetch(t)}  // 일시적 실패는 한 번 더
-  LCDB.source[t]='supabase';return rows
+  LCDB.source[t]='supabase';lcDbStatus();return rows
  }catch(e){
-  LCDB.source[t]='bin';
+  LCDB.source[t]='bin';LCDB.err=e.message||'';lcDbStatus();
   if(!LCDB.failed){LCDB.failed=true;console.warn('Supabase 연결 실패, 내장 자료로 대체:',e.message);setTimeout(()=>toast(e.code==='no_mcp'?'Supabase 커넥터를 쓸 수 없어 내장 자료로 보여 드려요.':'지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요.'),500)}
   return null
  }

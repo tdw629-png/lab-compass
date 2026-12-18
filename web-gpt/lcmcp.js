@@ -31,8 +31,9 @@
         if (typeof o?.result === 'string') t = o.result;
         else if (o?.error) throw Error(o.error.message || 'DB 오류');
       } catch (e) { if (e.message && !/JSON|Unexpected|token/i.test(e.message)) throw e; }
-      const m = t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data-/);
-      if (m) return JSON.parse(m[1]);
+      // 안내 문장 안에도 같은 태그 이름이 나오므로, 실제 데이터 블록(배열로 시작)만 골라 읽음
+      const m = t.match(/<untrusted-data-([0-9a-f-]+)>\s*(\[[\s\S]*\])\s*<\/untrusted-data-\1>/);
+      if (m) return JSON.parse(m[2]);
       if (/error/i.test(t)) throw Error(t.slice(0, 200));
     }
     throw Error('DB 응답을 읽지 못했어요');
@@ -56,7 +57,7 @@
     const src = SRC[t];
     t = Number(t); base = Number(base);
     if (!src || !Number.isInteger(t) || !Number.isInteger(base) || base <= 0) throw Error('지원하지 않는 표');
-    const [tbl, col] = src, idx = `split_part(${col},'-',2)::int`;
+    const [tbl, col] = src, idx = `(case when ${col} ~ '^[0-9]+-[0-9]+$' then split_part(${col},'-',2)::int end)`;
     const jobs = [];
     for (let a = 0; a < base; a += CHUNK) {
       const b = Math.min(base, a + CHUNK) - 1;
