@@ -209,7 +209,20 @@
      사이트 코드는 그대로 두고, blob:/data: 주소를 가진 a[download] 클릭을 가로채 저장 창으로 넘깁니다. */
   let dlP;
   const dl = () => dlP ??= (window.claude?.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null));
-  const note = m => { try { typeof toast === 'function' ? toast(m) : console.warn(m) } catch {} };
+  // 안내 메시지: 사이트 기본 안내는 화면 아래에 걸리고 열린 창(dialog) 뒤에 가려져, 화면 위쪽·열린 창 안에 따로 띄운다.
+  let noteTimer;
+  const note = m => {
+    try {
+      let el = document.getElementById('lcNote');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'lcNote'; el.setAttribute('role', 'status');
+        el.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:90vw;padding:10px 16px;border-radius:10px;background:#172c39;color:#fff;font-size:14px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none';
+      }
+      (document.querySelector('dialog[open]') || document.body).append(el);
+      el.textContent = String(m); el.style.display = 'block';
+      clearTimeout(noteTimer); noteTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
+    } catch { try { typeof toast === 'function' ? toast(m) : console.warn(m); } catch {} }
+  };
   async function save(data, filename) {
     const d = await dl();
     if (!d) { note('이 화면에서는 파일을 저장할 수 없어요.'); return false; }
