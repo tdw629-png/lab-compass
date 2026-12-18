@@ -1,0 +1,89 @@
+erDiagram
+  labs ||--o{ lab_items : "lab_key"
+  lab_items }o--|| papers : "item_key = paper_id"
+  lab_items }o--|| patents : "item_key = row_key"
+  lab_items }o--|| projects : "item_key = row_key"
+  lab_items }o--|| notices : "item_key = key"
+  papers ||--o{ ai_results : "paper_id"
+  professors ||--o{ professor_papers : "author_id"
+  papers ||--o{ professor_papers : "paper_id"
+  labs {
+    text key PK "7-12706"
+    smallint source_table
+    text university
+    text name
+    text department
+    text lab_name
+    text research_topic
+    text email
+    jsonb site_metrics
+    text duplicate_of
+    jsonb raw
+  }
+  lab_items {
+    text lab_key PK,FK
+    text item_key PK
+    smallint item_table
+    text kind "paper·patent·project·notice·other"
+  }
+  papers {
+    text paper_id PK "12-36471 또는 S2 paperId"
+    text title
+    int year
+    text venue
+    text doi
+    text author_name
+    text source "labcompass·semantic_scholar·…"
+    jsonb raw
+  }
+  patents {
+    bigint id PK
+    text row_key UK "15-1915"
+    text title
+    int year
+    text inventor
+    text applicant
+    text status
+    jsonb raw
+  }
+  projects {
+    bigint id PK
+    text row_key UK "17-5936"
+    text title
+    text kind
+    int year
+    int end_year
+    text agency
+    jsonb raw
+  }
+  notices {
+    text key PK "2-5"
+    text kind "deadline·rolling"
+    text university
+    text title
+    text deadline
+    jsonb raw
+  }
+  schools {
+    text key PK "6-5"
+    text name
+    text region
+    jsonb raw
+  }
+  ai_results {
+    text paper_id PK,FK
+    text kind PK "summary·translation·prerequisites·glossary"
+    text lang PK
+    jsonb content
+    text model
+  }
+  professors {
+    text author_id PK "Semantic Scholar"
+    text name
+    int paper_count
+    timestamptz fetched_at
+  }
+  professor_papers {
+    text author_id PK,FK
+    text paper_id PK,FK
+  }

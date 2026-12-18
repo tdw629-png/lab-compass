@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph B["브라우저 (이용자)"]
+    UI["랩나침반 사이트 v15<br/>reader-*.js"]
+    LS[("localStorage<br/>비교함·내 연구실함·메모·기간")]
+    BIN[("내장 압축 자료<br/>data/*.bin (대체용)")]
+  end
+  subgraph H["ChatGPT Sites · Cloudflare Workers"]
+    W["worker/index.ts<br/>첫 화면·원문 PDF API"]
+  end
+  subgraph S["Supabase (서울)"]
+    RPC["RPC site_rows · lab_stats<br/>뷰 lab_yearly"]
+    DB[("PostgreSQL + RLS<br/>labs · lab_items · papers<br/>patents · projects · notices<br/>schools · ai_results · professors")]
+    EF["Edge Functions<br/>s2-proxy · crossref-proxy · ai-read"]
+  end
+  subgraph X["외부 서비스"]
+    S2["Semantic Scholar"]
+    CR["Crossref"]
+    GM["Google Gemini"]
+  end
+  UI -- "첫 화면 요청" --> W
+  UI -- "읽기 전용 (publishable 키)" --> RPC --> DB
+  UI -. "10초 실패 시 대체" .-> BIN
+  UI <--> LS
+  UI -- "검색·AI 요청" --> EF
+  EF -- "service_role 저장" --> DB
+  EF --> S2
+  EF --> CR
+  EF -- "GEMINI_API_KEY (Secrets)" --> GM
