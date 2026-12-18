@@ -897,7 +897,9 @@ async function runSearch(id){
   }
   if(id!==uid)return;
   if(rt==='papers'||rt==='all')found=divideResults(found,a,q);
-  if(a.original)found=found.filter(v=>OriginalFiles.keys(keyOf(v%1e7)).length);
+  if(window.LCOA&&(rt==='papers'||rt==='all')){await LCOA.load().catch(()=>{});if(id!==uid)return}
+  if(a.original)found=found.filter(v=>OriginalFiles.keys(keyOf(v%1e7)).length||(window.LCOA&&LCOA.has(v)));
+  if((a.group||a.major)&&['papers','patents','projects'].includes(rt)&&window.LCFIELD){try{found=await LCFIELD.filter(found,a)}catch(e){console.warn('분야 색인',e)}if(id!==uid)return}
   hits=rank(found);last=code;jobBusy=false;$('progress').innerHTML='';renderResults()
  }catch(e){if(id===uid){jobBusy=false;failure(e)}}
 }
@@ -967,7 +969,7 @@ async function renderResults(){
  const sort=rt==='seasons'?[['latest','최근 마감일순']]:isLab?[...(rt==='labs'?[['match','관련도순']]:[]),['name','이름순'],['school','학교순'],['papers','연결 논문순']]:['patents','papers','projects','admit'].includes(rt)?[['old','과거순']]:[];
  const grid=isLab&&state.view==='grid',head=`<div class="resulthead ${isLab?'labhead':''}"><h2>${categories[rt]} <span class="total">${fmt(n)}<small>건</small></span></h2><div class="sorting">${sort.length?sel('','sort',sort,rt==='seasons'?'접수 상태순':rt==='labs'?'연구 실적순':isLab?(a.q?'관련도순':'기본순'):rt==='admit'?'자료순':'최신순'):''}${isLab?`<div class="toggle" role="group" aria-label="보기 방식"><button title="카드 보기" aria-label="카드 보기" aria-pressed="${grid}" class="${grid?'on':''}" onclick="viewMode('grid')">${ico('layout-grid',18)}</button><button title="목록 보기" aria-label="목록 보기" aria-pressed="${!grid}" class="${grid?'':'on'}" onclick="viewMode('list')">${ico('list',19)}</button></div>`:''}</div></div>`;
  let sub=rt==='papers'&&paperDivision?.merged?'':a.sheet?META[a.sheet].scope:hints[rt];
- const lead=head+(rt==='patents'?Patents.summary():'')+(rt==='labs'?rankBrowse():rt==='papers'||rt==='all'?paperSearchInfo():'')+(sub?'<p class="hint">'+esc(sub)+'</p>':'')+(a.school||a.region||a.sheet||a.q?`<div class="applied row">${['school','region','sheet','q'].filter(k=>a[k]).map(k=>`<button onclick="filters({${k}:''})">${esc(k==='sheet'?META[a[k]].name:a[k])}${ico('x',13)}</button>`).join('')}${a.q&&rt!=='all'?'<button onclick="go(\'all\',active.q)">전체 자료에서 검색</button>':''}</div>`:'');
+ const lead=head+(rt==='patents'?Patents.summary():'')+(rt==='labs'?rankBrowse():rt==='papers'||rt==='all'?paperSearchInfo():'')+(window.LCFIELD&&['papers','patents','projects'].includes(rt)?LCFIELD.line():'')+(sub?'<p class="hint">'+esc(sub)+'</p>':'')+(a.school||a.region||a.sheet||a.q?`<div class="applied row">${['school','region','sheet','q'].filter(k=>a[k]).map(k=>`<button onclick="filters({${k}:''})">${esc(k==='sheet'?META[a[k]].name:a[k])}${ico('x',13)}</button>`).join('')}${a.q&&rt!=='all'?'<button onclick="go(\'all\',active.q)">전체 자료에서 검색</button>':''}</div>`:'');
  $('results').innerHTML=lead+'<div class="start">검색 결과를 여는 중…</div>';
  try{
   await fetchKeys(keys);if(ticket!==pageToken)return;
@@ -4762,18 +4764,21 @@ const OriginalFiles=(()=>{
  const poster=it=>['png','jpg'].includes(it.ext);
  const hosted=()=>location.protocol!=='file:';
  const keys=k=>index[k]||[];
- const tag=k=>keys(k).length?'<span class="nbPdfTag">'+esc([...new Set(keys(k).map(h=>(files[h].ext||'pdf').toUpperCase()))].join(' · '))+' 원본 확인</span>':'';
+ const tag=k=>keys(k).length?'<span class="nbPdfTag">'+esc([...new Set(keys(k).map(h=>(files[h].ext||'pdf').toUpperCase()))].join(' · '))+' 원본 확인</span>':window.LCOA&&LCOA.flagKey(k)==='1'?'<span class="nbPdfTag">공개 원문 PDF</span>':'';
  let currentKey='',controller=null,url='',pdf=null,gen=0,page=1,painted=0;
  function leave(){gen++;painted++;controller?.abort();controller=null;if(url)URL.revokeObjectURL(url);url='';if(pdf)pdf.destroy().catch(()=>{});pdf=null}
  async function fetchFile(id,signal){
   const obj=files[id];if(!obj)throw Error('미확인 파일');
   const source=hosted()?(obj.f?'original/'+obj.f:'api/original/'+id):obj.u;
-  const timer=new AbortController(),cancel=()=>timer.abort(),time=setTimeout(cancel,obj.n>25e6?75000:30000);signal?.addEventListener('abort',cancel,{once:true});
+  const timer=new AbortController(),cancel=()=>timer.abort(),time=setTimeout(cancel,window.LCORIG?150000:obj.n>25e6?75000:30000);signal?.addEventListener('abort',cancel,{once:true});
   try{
    if(signal?.aborted)throw Error('중지');
+   let buf;
+   if(window.LCORIG)buf=await LCORIG(id,timer.signal); // 아티팩트판: Supabase가 받아 둔 원본을 커넥터로 읽음(아래에서 크기·해시 검증)
+   else{
    const res=await fetch(source,{credentials:hosted()?'same-origin':'omit',mode:hosted()?'same-origin':'cors',redirect:'error',signal:timer.signal,referrerPolicy:'no-referrer'});
    if(!res.ok||+res.headers.get('content-length')>obj.n)throw Error('원본 확인 불가');
-   const buf=await res.arrayBuffer();
+   buf=await res.arrayBuffer()}
    if(buf.byteLength!==obj.n||!obj.ext&&!new TextDecoder().decode(buf.slice(0,5)).startsWith('%PDF-'))throw Error('파일 불일치');
    if(!globalThis.crypto?.subtle)throw Error('보안 연결이 필요합니다.');
    const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -4814,7 +4819,7 @@ const OriginalFiles=(()=>{
   const it={...files[h],...BOOK.original.display[currentKey]},root=$('origDisplay');if(!it||!root)return;
   leave();const ticket=gen;controller=new AbortController();
   const ext=it.ext||'pdf',name=esc(it.t.replace(/[\\/:*?"<>|]/g,'_').slice(0,96)+'.'+ext);
-  root.innerHTML='<p role="status">원본 파일을 확인 중입니다.</p>';
+  root.innerHTML='<p role="status">'+(window.LCORIG?'원본 파일을 받아오고 있어요. 처음 여는 파일은 10~40초 걸려요.':'원본 파일을 확인 중입니다.')+'</p>';
   try{
    const blob=await fetchFile(h,controller.signal);
    if(ticket!==gen)return;
@@ -4834,7 +4839,7 @@ const OriginalFiles=(()=>{
   }catch{
    if(ticket!==gen)return;
    if(url)root.insertAdjacentHTML('beforeend','<p>원본 저장 후 기기에서 확인하세요.</p>');
-   else root.innerHTML=`<p>원본이 변경됐거나 제공처에 연결할 수 없습니다. ${safeLink(it.u,'제공처 파일 확인')}</p>`
+   else root.innerHTML=window.LCMCP&&lcOpenLink(it.u,'x')?'<p>원본 파일은 제공처에서 열어 볼 수 있어요. 저장도 제공처 화면에서 할 수 있어요.</p><div class="f9bar">'+lcOpenLink(it.u,(it.ext||'pdf').toUpperCase()+' 원본 열기')+'</div>':`<p>원본이 변경됐거나 제공처에 연결할 수 없습니다. ${safeLink(it.u,'제공처 파일 확인')}</p>`
   }
  }
  let updating,updated=0;
@@ -4984,7 +4989,13 @@ function list(){
   save.title=s.doc?.blob?s.doc.title+' · 원본 PDF 저장':'선택한 자료에 원본 PDF가 없습니다.'
  }
 }
-function msg(s,t){if(live(s))set('nbBanner',t)}
+function msg(s,t){
+ if(!live(s))return;
+ const artifactMiss=window.LCMCP&&/직접 열 수 있는 공개 원문을 찾지 못했/.test(t||'');
+ if(artifactMiss)t='이 화면에서는 공개 원문을 직접 불러올 수 없어요. 제공처에서 원문을 열거나, 가지고 있는 PDF를 불러와 주세요.';
+ set('nbBanner',t);
+ if(artifactMiss){const u=lcOriginalURL(s.base?.k)||(/^https:\/\//.test(s.base?.source||'')?s.base.source:''),b=el('nbBanner');if(u&&b)b.insertAdjacentHTML('beforeend',' '+lcOpenLink(u,lcOriginalURL(s.base?.k)?'원문 PDF 열기':'제공처 페이지 열기'))}
+}
 function status(p){
  if(!p)return null;
  return {key:docKey(p),k:p.k,title:p.title,source:p.sum?.url||'',type:'서지',pages:[],page:0,zoom:1,trans:new Map()}
@@ -5055,6 +5066,7 @@ async function acquire(s,p,d){
    }
   }catch(ex){if(signal.aborted)throw ex}
   if(!article)article=await OriginalFiles.paper(p,signal,report);
+  if(!article&&window.LCRESOLVE&&(p.doi||p.pmid)){report('공개 원문을 찾아 받아오고 있어요. 처음 여는 논문은 10~40초 걸려요.');article=await LCRESOLVE.paper(p,signal).catch(e=>{if(signal.aborted)throw e;return null})}
   if(!article)article=await verifiedPaper(p,signal,report);
   if(!article)article=await fetchStudyArticle(p,signal,report);
   if(signal.aborted)return;
@@ -5467,6 +5479,7 @@ const Patents=(()=>{
   try{
    let b=null;
    if(OriginalFiles.refs[id])try{b=await OriginalFiles.fetchFile(OriginalFiles.refs[id],controller.signal)}catch{if(current!==seq)return}
+   if(!b&&window.LCRESOLVE)try{status('공보 원문을 찾아 받아오고 있어요. 처음 여는 공보는 10~40초 걸려요.');b=new Blob([await LCRESOLVE.raw('patent',id,controller.signal)],{type:'application/pdf'})}catch{if(current!==seq)return}
    if(!b){
    if(!site)throw Error();
    const res=await fetch('/api/patent/'+id+'.pdf',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(28000)])});
@@ -5479,7 +5492,8 @@ const Patents=(()=>{
   }catch{
    if(current!==seq)return;
    if(downloadURL){status('공보 화면을 불러오지 못했습니다. 원본 PDF 저장은 가능합니다.');return}
-   const file=item?.source_pdf||OriginalFiles.files[OriginalFiles.refs[id]]?.u;if(file){status('공보 원본을 브라우저의 PDF 뷰어에서 엽니다. 저장은 뷰어의 다운로드를 이용하세요.');root.innerHTML=`<iframe title="${id} 공보" src="${esc(file)}" style="width:100%;height:70vh;border:none" referrerpolicy="no-referrer"></iframe>`}
+   const file=item?.source_pdf||OriginalFiles.files[OriginalFiles.refs[id]]?.u;if(file&&window.LCMCP&&lcOpenLink(file,'x')){status('공보 원본은 제공처에서 열어 볼 수 있어요. 저장도 제공처 화면에서 할 수 있어요.');root.innerHTML='<div class="patSummary">'+lcOpenLink(file,'공보 원본 PDF 열기')+'</div>'}
+   else if(file){status('공보 원본을 브라우저의 PDF 뷰어에서 엽니다. 저장은 뷰어의 다운로드를 이용하세요.');root.innerHTML=`<iframe title="${id} 공보" src="${esc(file)}" style="width:100%;height:70vh;border:none" referrerpolicy="no-referrer"></iframe>`}
    else status(site?'원본 PDF를 불러오지 못해 수록된 번호와 이력을 표시합니다.':'실시간 공보 조회는 랩나침반 사이트에서 이용할 수 있습니다.')
   }
  }
