@@ -1,0 +1,133 @@
+// ai-read: 자료 읽기 AI (FR-03, FR-04)
+//   ?paperId=...&kind=summary|translation|prerequisites|glossary  → ai_results 캐시 확인 후 없으면 생성·저장
+//   ?paperId=...&kind=ask&question=...                           → 실시간 질문 (저장하지 않음, 근거 위치 포함)
+// AI 키: Supabase Secrets의 GEMINI_API_KEY (코드·GitHub에 값 없음). 모델은 GEMINI_MODEL로 변경 가능
+import { adminClient, corsHeaders, fetchWithTimeout, isMeaningful, json, readParams, UpstreamError } from "../_shared/common.ts";
+
+const db = adminClient();
+const KINDS = ["summary", "translation", "prerequisites", "glossary"] as const;
+type Kind = typeof KINDS[number];
+
+function splitSentences(text: string): string[] {
+  // 마침표·물음표·느낌표 뒤 공백 + 대문자/숫자/따옴표로 시작할 때만 문장을 나눔 (v2.0, e.g. 같은 경우 보호)
+  const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\[])/);
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+function numbered(sentences: string[]): string {
+  return sentences.map((s, i) => `[${i + 1}] ${s}`).join("\n");
+}
+
+const BASE_RULES = `너는 대학원 진학을 준비하는 한국 학생을 돕는 논문 읽기 도우미다.
+- 아래 초록에 있는 내용만 근거로 한국어로 답한다. 초록에 없는 사실은 만들지 않는다.
+- 교수나 연구실을 좋다·나쁘다 평가하지 않는다.
+- 반드시 지정한 JSON 형식으로만 답한다.`;
+
+function promptFor(kind: Kind | "ask", title: string, sentences: string[], question?: string): string {
+  const doc = `논문 제목: ${title}\n초록(문장 번호):\n${numbered(sentences)}`;
+  switch (kind) {
+    case "summary":
+      return `${BASE_RULES}\n\n${doc}\n\n학생 눈높이로 3줄 요약하라. JSON: {"what":"무엇을 연구했나(1문장)","how":"어떻게 했나(1문장)","found":"무엇을 알아냈나(1문장)"}`;
+    case "translation":
+      return `${BASE_RULES}\n\n${doc}\n\n각 문장을 자연스러운 한국어로 번역하라. 문장 수(${sentences.length}개)와 순서를 그대로 지킨다. JSON: {"items":[{"idx":1,"ko":"번역"}]}`;
+    case "prerequisites":
+      return `${BASE_RULES}\n\n${doc}\n\n이 초록을 읽기 전에 알아야 할 개념 3~5개를 고등학생도 이해할 수 있게 설명하라. JSON: {"items":[{"term":"용어(영어 원어 포함)","explain":"쉬운 설명 1~2문장"}]}`;
+    case "glossary":
+      return `${BASE_RULES}\n\n${doc}\n\n초록에 나온 전문 용어를 5~10개 골라 짧게 설명하라. term은 초록에 나온 영어 표기 그대로 쓴다. JSON: {"items":[{"term":"초록 속 표기","explain":"한 문장 설명"}]}`;
+    case "ask":
+      return `${BASE_RULES}\n\n${doc}\n\n학생 질문: ${question}\n\n초록으로 답할 수 있으면 답하고 근거 문장 번호를 적는다. 초록으로 답할 수 없으면 found를 false로 하고 answer를 정확히 "이 자료에서는 확인할 수 없어요. 원문 전체나 교수님께 확인해 보세요"로 한다. JSON: {"found":true,"answer":"한국어 답변","evidence":[문장번호]}`;
+  }
+}
+
+async function callGemini(prompt: string): Promise<unknown> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new Error("ai_not_configured");
+  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+  const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+    }),
+  });
+  const body = await res.json();
+  const text = body?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+  return JSON.parse(text);
+}
+
+// JSON이 깨지거나 형식이 틀리면 1회 재시도
+async function generate(prompt: string, valid: (v: any) => boolean): Promise<any> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const v = await callGemini(prompt);
+      if (valid(v)) return v;
+    } catch (e) {
+      if (e instanceof UpstreamError || (e as Error).message === "ai_not_configured") throw e;
+    }
+  }
+  throw new Error("bad_ai_output");
+}
+
+function errorResponse(e: unknown) {
+  if ((e as Error).message === "ai_not_configured") {
+    return json({ ok: false, error: "ai_not_configured", message: "AI 기능 준비 중이에요. 관리자가 AI 키를 등록하면 사용할 수 있어요" }, 503);
+  }
+  const code = e instanceof UpstreamError ? e.code : (e as Error).message;
+  const status = e instanceof UpstreamError ? e.status : undefined;
+  return json({ ok: false, error: code, upstream_status: status, message: "AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요" }, 502);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const p = await readParams(req);
+  if (!isMeaningful(p.paperId)) return json({ ok: false, error: "empty_input", message: "논문을 먼저 선택해 주세요" }, 400);
+  const kind = (p.kind ?? "summary") as Kind | "ask";
+  if (kind !== "ask" && !KINDS.includes(kind as Kind)) return json({ ok: false, error: "unknown_kind", message: "kind는 summary, translation, prerequisites, glossary, ask 중 하나예요" }, 400);
+  if (kind === "ask" && !isMeaningful(p.question)) return json({ ok: false, error: "empty_input", message: "질문을 입력해 주세요" }, 400);
+
+  const { data: paper } = await db.from("papers").select("paper_id, title, abstract").eq("paper_id", p.paperId.trim()).maybeSingle();
+  if (!paper) return json({ ok: false, error: "not_found", message: "저장된 논문이 없어요" }, 404);
+  if (!paper.abstract) return json({ ok: false, error: "no_abstract", message: "이 논문은 초록이 없어 AI 읽기를 할 수 없어요. 원문 링크에서 확인해 주세요" }, 422);
+  const sentences = splitSentences(paper.abstract);
+
+  // 실시간 질문: 저장하지 않음
+  if (kind === "ask") {
+    const question = p.question.trim().slice(0, 500);
+    try {
+      const out = await generate(promptFor("ask", paper.title, sentences, question), (v) => typeof v?.answer === "string" && typeof v?.found === "boolean");
+      const evidence = (Array.isArray(out.evidence) ? out.evidence : []).filter((n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= sentences.length);
+      const found = out.found && evidence.length > 0;
+      return json({
+        ok: true, kind, saved: false, found,
+        answer: found ? out.answer : "이 자료에서는 확인할 수 없어요. 원문 전체나 교수님께 확인해 보세요",
+        evidence: found ? evidence.map((n: number) => ({ sentence: n, label: `초록 ${n}번째 문장`, text: sentences[n - 1] })) : [],
+      });
+    } catch (e) {
+      return errorResponse(e);
+    }
+  }
+
+  // 요약·번역·사전 지식·용어: 캐시 먼저
+  const { data: cached } = await db.from("ai_results").select("content, model, created_at").eq("paper_id", paper.paper_id).eq("kind", kind).eq("lang", "ko").maybeSingle();
+  if (cached) return json({ ok: true, kind, source: "cache", content: cached.content, model: cached.model, created_at: cached.created_at });
+
+  const validators: Record<Kind, (v: any) => boolean> = {
+    summary: (v) => ["what", "how", "found"].every((k) => typeof v?.[k] === "string" && v[k].length > 0),
+    translation: (v) => Array.isArray(v?.items) && v.items.length === sentences.length,
+    prerequisites: (v) => Array.isArray(v?.items) && v.items.length >= 3 && v.items.length <= 5,
+    glossary: (v) => Array.isArray(v?.items) && v.items.length >= 1,
+  };
+  try {
+    const out = await generate(promptFor(kind, paper.title, sentences), validators[kind as Kind]);
+    const content = kind === "translation"
+      ? sentences.map((en, i) => ({ idx: i + 1, en, ko: out.items[i]?.ko ?? "" }))
+      : kind === "summary" ? { what: out.what, how: out.how, found: out.found } : out.items;
+    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+    const { error } = await db.from("ai_results").upsert({ paper_id: paper.paper_id, kind, lang: "ko", content, model }, { onConflict: "paper_id,kind,lang" });
+    if (error) console.error("ai_results upsert", error.message);
+    return json({ ok: true, kind, source: "ai", content, model });
+  } catch (e) {
+    return errorResponse(e);
+  }
+});

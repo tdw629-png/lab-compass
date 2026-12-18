@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>랩나침반</title>
+<meta name="claude:search" content="랩나침반은 국내 대학 교수·연구실의 논문, 특허, 과제를 Supabase 데이터베이스에서 실시간으로 불러와 검색하고 같은 기간 기준으로 비교하는 웹사이트입니다. 연구실을 검색해 상세 실적과 연도별 추이를 보고, 최대 세 곳을 나란히 비교하고, 논문을 AI로 요약·번역하고 컨택 메일 초안을 만듭니다. 흰 바탕에 굵은 검정 글자와 빨간 강조색을 쓴 스위스 시간표 같은 디자인입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5f5f5f,#a8a8a8);--line:light-dark(#d7d7d7,#2e2e2e);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b;--red-ink:light-dark(#b8001f,#ff5a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Archivo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Archivo","Noto Sans KR",sans-serif;font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
+a{color:inherit;text-underline-offset:3px}button,input,select,textarea{font:inherit;color:inherit}
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}.muted{color:var(--mute)}.scroll{overflow-x:auto}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:700}button:hover{background:var(--soft)}button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,textarea,select{font-size:16px;border:2px solid var(--ink);background:var(--bg);padding:10px 12px;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header .wrap{display:flex;align-items:center;gap:24px;min-height:64px;flex-wrap:wrap}
+.brand{font-weight:900;font-stretch:112%;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{width:14px;height:14px;background:var(--red);display:inline-block}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav a{text-decoration:none;font-weight:700;padding:10px 12px;border-bottom:3px solid transparent}nav a.on{border-color:var(--red)}
+#conn{font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}#conn b{color:var(--red-ink)}
+@media(max-width:600px){header{position:static}header .wrap{gap:4px}nav{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}}
+</style>
+<header><div class="wrap">
+  <a class="brand" href="#search"><i></i>랩나침반</a>
+  <nav aria-label="주 메뉴"><a href="#search" data-nav="search">연구실 찾기</a><a href="#compare" data-nav="compare">비교·컨택 <span id="cmpCount"></span></a><a href="#notices" data-nav="notices">모집공고</a><a href="#data" data-nav="data">데이터</a></nav>
+</div></header>
+<div id="conn" class="wrap muted">Supabase에 연결하는 중…</div>
+
+<main>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;padding:44px 0 36px;border-bottom:6px solid var(--ink)}
+.nums{display:grid;gap:14px;align-content:start}.nums div{border-top:2px solid var(--ink);padding-top:6px}
+.nums b{display:block;font-family:Archivo;font-stretch:112%;font-weight:900;font-size:clamp(40px,6vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.nums span{font-size:14px;color:var(--mute)}
+.hero h1{font-size:clamp(32px,4.6vw,52px);margin-bottom:14px}
+.hero p{max-width:60ch;margin:0 0 22px}
+.searchbar{display:flex;gap:8px}.searchbar input{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.chips button{min-height:36px;padding:4px 12px;border-width:1px;font-weight:500}
+.results{padding:28px 0 56px}.results h2{font-size:24px;margin-bottom:6px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+.lab h3{font-size:20px}.lab h3 a{text-decoration:none}.lab h3 a:hover{text-decoration:underline}
+.lab .meta{font-size:14px;color:var(--mute)}.lab .topic{font-size:15px;margin-top:4px}
+.counts{display:flex;gap:18px;font-variant-numeric:tabular-nums;align-items:start}.counts div{text-align:right}.counts b{display:block;font-size:22px;font-weight:800;font-stretch:112%;line-height:1.1}.counts span{font-size:12px;color:var(--mute)}
+.labbtns{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.labbtns button{min-height:38px;padding:4px 12px;font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:24px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.lab{grid-template-columns:1fr}.counts div{text-align:left}}
+</style>
+<section class="view" id="v-search">
+  <div class="wrap hero">
+    <div class="nums" id="nums" aria-label="데이터 규모"><div><b id="n-labs">—</b><span>교수·연구실</span></div><div><b id="n-papers">—</b><span>논문·발표</span></div><div><b id="n-patents">—</b><span>특허</span></div><div><b id="n-projects">—</b><span>과제·보고서</span></div></div>
+    <div>
+      <h1>연구실을 같은 기준으로 비교하세요</h1>
+      <p>흩어져 있던 교수님의 논문·특허·과제를 한곳에서 확인하고, 같은 기간 기준으로 비교한 뒤 컨택 메일까지 준비합니다. 모든 숫자는 Supabase 데이터베이스에서 바로 계산합니다.</p>
+      <form class="searchbar" id="sform" role="search"><input id="q" type="search" placeholder="교수 이름, 대학, 학과, 연구 주제" aria-label="연구실 검색" maxlength="60"><button type="submit">검색</button></form>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+  <div class="wrap results"><h2 id="rtitle">논문이 많은 연구실</h2><p class="muted" id="rnote">연결된 논문 수 순 · 상위 40곳</p><div id="rlist"></div></div>
+</section>
+
+<style>
+.dhead{padding:32px 0 22px;border-bottom:6px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.dhead h1{font-size:clamp(32px,4.6vw,52px)}.dhead .meta{color:var(--mute);margin-top:8px}
+.dbtns{display:flex;gap:6px;flex-wrap:wrap}
+.dgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;padding:28px 0}
+.info dt{font-size:13px;color:var(--mute);margin-top:14px}.info dd{margin:2px 0 0}
+.period{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.period button{min-height:38px;padding:4px 12px}.period input{width:92px;min-height:38px;padding:4px 8px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink)}
+.cards div{padding:12px 12px 14px 0;border-right:1px solid var(--line)}.cards div:last-child{border-right:0}
+.cards b{display:block;font-size:clamp(30px,4vw,48px);font-weight:900;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}.cards span{font-size:13px;color:var(--mute)}
+.chart{margin:26px 0 8px}.chart h2{font-size:20px;margin-bottom:8px}.chart>svg{width:100%;height:240px;display:block}.legend svg{flex:none}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--ink);margin-top:26px}.tabs button{border:0;border-bottom:4px solid transparent;background:none;min-height:44px}.tabs button.on{border-color:var(--red);color:var(--ink)}
+.items{list-style:none;margin:0;padding:0}.items li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+.items .yr{font-weight:800;font-variant-numeric:tabular-nums}.items .t{font-weight:600}.items .s{font-size:13px;color:var(--mute)}
+.items button{min-height:36px;padding:2px 10px;font-size:13px}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;margin-left:6px;color:var(--mute);font-weight:500}
+@media(max-width:860px){.dgrid{grid-template-columns:1fr;gap:20px}.dhead{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards div:nth-child(2){border-right:0}}
+@media(max-width:520px){.items li{grid-template-columns:48px minmax(0,1fr)}.items li>button{grid-column:2}}
+</style>
+<section class="view" id="v-lab"><div class="wrap" id="labbody"></div></section>
+
+<style>
+.reader{border:2px solid var(--ink);margin:18px 0;padding:18px}
+.reader h2{font-size:20px}.reader .abs{background:var(--soft);padding:12px 14px;margin:10px 0;font-size:15px}
+.reader .abs span.hl{background:color-mix(in srgb,var(--red) 22%,transparent)}
+.rtabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.rtabs button{min-height:38px;padding:4px 12px}
+.rout{min-height:60px}.rout ol{padding-left:20px}.rout table{border-collapse:collapse;width:100%}.rout td{border-top:1px solid var(--line);padding:8px 8px 8px 0;vertical-align:top;font-size:15px}
+.ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1}
+.ev{font-size:13px;color:var(--red-ink);margin-top:4px}
+</style>
+
+<style>
+.chead{padding:32px 0 20px;border-bottom:6px solid var(--ink)}.chead h1{font-size:clamp(32px,4.6vw,52px)}
+.ctable{width:100%;border-collapse:collapse;margin-top:18px;font-variant-numeric:tabular-nums}
+.ctable th,.ctable td{text-align:left;padding:12px 10px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ctable thead th{border-bottom:2px solid var(--ink);font-size:15px}.ctable td.n{font-size:22px;font-weight:800;font-stretch:112%}
+.ctable td.best{color:var(--red-ink)}.ctable td.best::after{content:" 최고";font-size:12px;font-weight:600}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.legend span{display:inline-flex;gap:6px;align-items:center}
+.mail{margin:30px 0 60px;border-top:6px solid var(--ink);padding-top:22px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}
+.mail h2{font-size:24px;margin-bottom:8px}.mail label{display:block;font-size:14px;margin:12px 0 4px}.mail select,.mail textarea,.mail input{width:100%}
+.mail textarea{min-height:110px}.draft{white-space:pre-wrap;background:var(--soft);padding:16px;min-height:220px;font-size:15px}
+@media(max-width:860px){.mail{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-compare"><div class="wrap" id="cmpbody"></div></section>
+
+<style>
+.nlist{list-style:none;padding:0;margin:0 0 60px}.nlist li{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:4px 18px;padding:14px 0;border-bottom:1px solid var(--line)}
+.nlist .dl{font-weight:800;font-variant-numeric:tabular-nums}.nlist .dl.soon{color:var(--red-ink)}.nlist .t{font-weight:700}.nlist .s{font-size:14px;color:var(--mute)}
+.nfilter{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+@media(max-width:620px){.nlist li{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-notices"><div class="wrap">
+  <div class="chead"><h1>연구생 모집공고</h1><p class="muted">기한이 있는 공고를 마감일 순으로, 상시 모집은 그 뒤에 보여 드려요.</p></div>
+  <div class="nfilter"><button type="button" class="on" data-nk="all">전체</button><button type="button" data-nk="deadline">기한 있음</button><button type="button" data-nk="rolling">상시·문의</button><input id="nq" type="search" placeholder="대학, 연구 분야로 좁히기" aria-label="공고 검색"></div>
+  <ul class="nlist" id="nlist"></ul>
+</div></section>
+
+<style>
+.dsrc{padding:32px 0 60px}.dsrc h1{font-size:clamp(32px,4.6vw,52px);margin-bottom:12px}
+.dsrc table{border-collapse:collapse;width:100%;margin:16px 0}.dsrc th,.dsrc td{text-align:left;border-bottom:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}.dsrc thead th{border-bottom:2px solid var(--ink)}
+.dsrc td.n{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+</style>
+<section class="view" id="v-data"><div class="wrap dsrc">
+  <h1>데이터와 원칙</h1>
+  <p>이 사이트는 Supabase 프로젝트 <b>lab-compass</b>(서울)를 실시간으로 조회합니다. 숫자는 데이터베이스 함수가 계산하며 AI가 만들지 않습니다. 교수 평가·후기는 다루지 않습니다.</p>
+  <div class="scroll"><table><thead><tr><th>테이블</th><th>내용</th><th style="text-align:right">행 수</th></tr></thead><tbody id="dtable"><tr><td colspan="3" class="muted">불러오는 중…</td></tr></tbody></table></div>
+  <p class="muted">원자료: GPT로 만든 랩나침반 사이트 v14의 교수연구실·교수별논문·특허·과제와보고서·모집공고·학교명단 표. 각 항목의 원문 링크는 그대로 유지합니다. 개인 저장(비교함·저장 목록)은 이 브라우저에만 남습니다.</p>
+  <p class="muted">설계 문서: <a href="https://github.com/tdw629-png/lab-compass/blob/feat/supabase-backend/docs/TECH_DESIGN.md">TECH_DESIGN.md</a> · <a href="https://github.com/tdw629-png/lab-compass/blob/feat/supabase-backend/docs/TEST_LOG.md">TEST_LOG.md</a></p>
+</div></section>
+
+</main>
+
+<style>
+footer{border-top:10px solid var(--ink);padding:22px 0 40px;font-size:14px;color:var(--mute)}footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+</style>
+<footer><div class="wrap"><span><b style="color:var(--ink)">랩나침반</b> · Supabase 실시간 조회 · 출처가 확인된 공개 자료만 표시</span><span>AI 답변은 틀릴 수 있어요. 근거와 원문을 함께 확인하세요.</span></div></footer>
+
+<script>
+{
+const PID = 'fhlxrvdcauwvvumgcokp';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('ko-KR');
+const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
+const likeLit = s => lit('%' + String(s).replace(/[\\%_]/g, m => '\\' + m) + '%');
+const okKey = k => /^\d{1,2}-\d{1,6}$/.test(k);
+const okPaper = k => /^[A-Za-z0-9-]{1,80}$/.test(k);
+const safeUrl = u => /^https:\/\//i.test(u || '') ? u : null;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lcw_' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('lcw_' + k, JSON.stringify(v)) } catch {} } };
+const state = { compare: store.get('compare', []).filter(okKey).slice(0, 3), saved: store.get('saved', []).filter(okKey), period: store.get('period', { key: '5y' }), tab: 'paper' };
+const NOW = new Date().getFullYear();
+const periodYears = p => ({ '1y': [NOW, NOW], '3y': [NOW - 2, NOW], '5y': [NOW - 4, NOW], all: [1900, NOW] }[p.key] || [Math.min(p.from, p.to) || NOW - 4, Math.max(p.from, p.to) || NOW]);
+const periodLabel = p => ({ '1y': '최근 1년', '3y': '최근 3년', '5y': '최근 5년', all: '전체 기간' }[p.key] || `${periodYears(p)[0]}~${periodYears(p)[1]}년`);
+const COLORS = ['var(--red)', 'var(--ink)', 'var(--mute)'], DASH = ['none', 'none', '6 5'];
+
+/* ---------- Supabase (커넥터 경유) ---------- */
+let mcpP = null, sampleP = null;
+const mcp = () => mcpP ??= (window.claude?.use ? window.claude.use('mcp') : Promise.resolve(null));
+const sampler = () => sampleP ??= (window.claude?.use ? window.claude.use('sample') : Promise.resolve(null));
+function parsePayload(r) {
+  const texts = [];
+  if (typeof r?.payload === 'string') texts.push(r.payload);
+  else if (r?.payload && typeof r.payload === 'object') { if (typeof r.payload.result === 'string') texts.push(r.payload.result); else if (Array.isArray(r.payload)) return r.payload; }
+  for (const c of r?.result?.content || r?.content || []) if (c?.type === 'text') texts.push(c.text);
+  for (let t of texts) {
+    try { const o = JSON.parse(t); if (Array.isArray(o)) return o; if (typeof o?.result === 'string') t = o.result; else if (o?.error) throw Error(o.error.message || 'DB 오류'); } catch (e) { if (e.message && !/JSON|Unexpected|token/i.test(e.message)) throw e }
+    const m = t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data-/);
+    if (m) return JSON.parse(m[1]);
+    if (/error/i.test(t)) throw Error(t.slice(0, 200));
+  }
+  throw Error('DB 응답을 읽지 못했어요');
+}
+async function sql(query) {
+  const m = await mcp();
+  if (!m) throw Object.assign(Error('no_mcp'), { code: 'no_mcp' });
+  const r = await m.callTool('Supabase', 'execute_sql', { project_id: PID, query });
+  return parsePayload(r);
+}
+function setConn(ok, msg) { $('conn').innerHTML = ok ? '● Supabase lab-compass 실시간 연결됨 <span>· 숫자는 DB 함수가 계산</span>' : '<b>연결 안 됨</b> · ' + esc(msg); }
+function failText(e) {
+  if (e?.code === 'no_mcp') return '이 화면에서는 Supabase 커넥터를 쓸 수 없어요. Supabase 커넥터가 연결된 계정으로 열어 주세요.';
+  if (e?.code === 'not_granted' || /grant|consent/i.test(e?.message || '')) return 'Supabase 커넥터 사용을 허용해야 데이터를 불러올 수 있어요.';
+  return '지금은 데이터를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.';
+}
+
+/* ---------- 공통 ---------- */
+function saveCompare() { store.set('compare', state.compare); $('cmpCount').textContent = state.compare.length ? `(${state.compare.length})` : ''; }
+let toastT;
+function toast(msg) { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;font-weight:700;z-index:9'; document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+function toggleCompare(k) {
+  if (state.compare.includes(k)) state.compare = state.compare.filter(x => x !== k);
+  else if (state.compare.length >= 3) return toast('비교함은 최대 3곳까지예요');
+  else state.compare.push(k);
+  saveCompare(); toast(state.compare.includes(k) ? '비교함에 담았어요' : '비교함에서 뺐어요'); route(true);
+}
+function toggleSave(k) { state.saved = state.saved.includes(k) ? state.saved.filter(x => x !== k) : [...state.saved, k]; store.set('saved', state.saved); toast(state.saved.includes(k) ? '내 연구실함에 저장했어요' : '저장을 해제했어요'); route(true); }
+function labButtons(k) {
+  const c = state.compare.includes(k), s = state.saved.includes(k), full = !c && state.compare.length >= 3;
+  return `<button type="button" data-act="cmp" data-k="${esc(k)}" aria-pressed="${c}" ${full ? 'disabled title="비교함이 가득 찼어요"' : ''}>${c ? '비교 중' : '비교함 담기'}</button><button type="button" data-act="save" data-k="${esc(k)}" aria-pressed="${s}">${s ? '저장됨' : '저장'}</button>`;
+}
+function lineChart(svg, years, series) {
+  const draw = () => {
+    const W = svg.clientWidth || 600, H = 240, L = 36, R = 12, T = 12, B = 30;
+    const max = Math.max(1, ...series.flatMap(s => s.vals));
+    const x = i => L + (years.length < 2 ? (W - L - R) / 2 : i * (W - L - R) / (years.length - 1)), y = v => T + (H - T - B) * (1 - v / max);
+    const ticks = [...new Set([0, Math.ceil(max / 2), max])], step = Math.max(1, Math.ceil(years.length / Math.max(2, Math.floor(W / 70))));
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".14"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${v}</text>`).join('')
+      + years.map((yr, i) => (i % step && i !== years.length - 1) ? '' : `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${yr}</text>`).join('')
+      + series.map((s, j) => `<g style="color:${COLORS[j]}"><polyline fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="${DASH[j]}" points="${s.vals.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>${s.vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="currentColor"><title>${esc(s.name)} ${years[i]}년 ${v}건</title></circle>`).join('')}</g>`).join('');
+  };
+  draw(); new ResizeObserver(draw).observe(svg);
+}
+function yearSeries(rows, kind, [from, to]) {
+  const ys = rows.filter(r => r.kind === kind).map(r => r.year);
+  const start = from === 1900 ? Math.min(to, ...(ys.length ? ys : [to])) : from;
+  const years = []; for (let v = Math.max(start, 1950); v <= to; v++) years.push(v);
+  return years;
+}
+function periodControls(id) {
+  const p = state.period, [f, t] = periodYears(p);
+  return `<div class="period" id="${id}">${['1y', '3y', '5y', 'all'].map(k => `<button type="button" data-per="${k}" aria-pressed="${p.key === k}">${periodLabel({ key: k })}</button>`).join('')}
+    <span class="muted" style="margin-left:6px">직접 선택</span><input type="number" id="${id}-f" min="1950" max="${NOW}" value="${f === 1900 ? 2000 : f}" aria-label="시작 연도"><span>~</span><input type="number" id="${id}-t" min="1950" max="${NOW}" value="${t}" aria-label="종료 연도"><button type="button" data-per="custom" aria-pressed="${p.key === 'custom'}">적용</button></div>`;
+}
+function bindPeriod(id, onChange) {
+  $(id)?.addEventListener('click', e => {
+    const b = e.target.closest('[data-per]'); if (!b) return;
+    const k = b.dataset.per;
+    state.period = k === 'custom' ? { key: 'custom', from: +$(id + '-f').value || NOW - 4, to: +$(id + '-t').value || NOW } : { key: k };
+    store.set('period', state.period); onChange();
+  });
+}
+
+/* ---------- 검색 ---------- */
+const CHIPS = ['식품공학', '인공지능', '배터리', '반도체', '교육학', '미생물', '경북대학교', '과학기술연합대학원대학교'];
+$('chips').innerHTML = CHIPS.map(c => `<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+function labRow(r) {
+  const k = r.key;
+  return `<article class="lab"><div><h3><a href="#lab-${esc(k)}">${esc(r.name)}</a></h3><div class="meta">${esc(r.university)}${r.department ? ' · ' + esc(r.department) : ''}${r.lab_name ? ' · ' + esc(r.lab_name) : ''}</div>${r.topic ? `<div class="topic">${esc(r.topic)}${r.topic.length >= 160 ? '…' : ''}</div>` : ''}</div>
+    <div class="counts"><div><b>${fmt(r.p)}</b><span>논문</span></div><div><b>${fmt(r.pt)}</b><span>특허</span></div><div><b>${fmt(r.pj)}</b><span>과제</span></div></div>
+    <div class="labbtns">${labButtons(k)}</div></article>`;
+}
+let searchSeq = 0;
+async function runSearch(q) {
+  const seq = ++searchSeq; q = (q || '').trim().slice(0, 60);
+  $('rtitle').textContent = q ? `‘${q}’ 검색 결과` : '논문이 많은 연구실';
+  $('rnote').textContent = '불러오는 중…'; $('rlist').innerHTML = '';
+  const where = q ? `and (l.name ilike ${likeLit(q)} or l.university ilike ${likeLit(q)} or l.department ilike ${likeLit(q)} or l.research_topic ilike ${likeLit(q)} or l.lab_name ilike ${likeLit(q)})` : '';
+  try {
+    const rows = await sql(`select l.key, l.name, l.university, l.department, l.lab_name, left(l.research_topic, 160) as topic,
+      count(*) filter (where i.kind='paper') as p, count(*) filter (where i.kind='patent') as pt, count(*) filter (where i.kind='project') as pj
+      from labs l left join lab_items i on i.lab_key = l.key
+      where l.duplicate_of is null ${where}
+      group by l.key order by p desc, pt desc, l.name limit 40`);
+    if (seq !== searchSeq) return;
+    $('rnote').textContent = rows.length ? `연결된 논문 수 순 · ${rows.length}곳${rows.length === 40 ? ' (상위 40곳)' : ''}` : '';
+    $('rlist').innerHTML = rows.length ? rows.map(labRow).join('') : `<p>검색 결과가 없어요. 다른 이름이나 연구 주제로 찾아보세요.</p>`;
+  } catch (e) { if (seq === searchSeq) { $('rnote').textContent = ''; $('rlist').innerHTML = `<p>${esc(failText(e))}</p><button type="button" data-retry="search">다시 시도</button>`; } }
+}
+async function loadStats() {
+  try {
+    const [s] = await sql(`select (select count(*) from labs) labs, (select count(*) from papers where source='labcompass') papers, (select count(*) from patents where source='labcompass') patents, (select count(*) from projects where source='labcompass') projects, (select count(*) from notices) notices, (select count(*) from lab_items) links, (select count(*) from schools) schools, (select count(*) from ai_results) ai`);
+    $('n-labs').textContent = fmt(s.labs); $('n-papers').textContent = fmt(s.papers); $('n-patents').textContent = fmt(s.patents); $('n-projects').textContent = fmt(s.projects);
+    const D = [['labs', '교수·연구실 (표 7·11)', s.labs], ['papers', '논문·발표 (사이트 자료)', s.papers], ['patents', '특허', s.patents], ['projects', '과제·보고서', s.projects], ['lab_items', '교수↔자료 연결', s.links], ['notices', '모집공고', s.notices], ['schools', '학교명단', s.schools], ['ai_results', 'AI 요약·번역 저장본', s.ai]];
+    $('dtable').innerHTML = D.map(([t, d, n]) => `<tr><td><code>${t}</code></td><td>${d}</td><td class="n">${fmt(n)}</td></tr>`).join('');
+    setConn(true);
+  } catch (e) { setConn(false, failText(e)); $('dtable').innerHTML = `<tr><td colspan="3">${esc(failText(e))}</td></tr>`; }
+}
+
+/* ---------- 연구실 상세 ---------- */
+let labSeq = 0, labCache = {};
+async function showLab(k, keepScroll) {
+  const seq = ++labSeq, box = $('labbody'), [f, t] = periodYears(state.period);
+  if (!keepScroll) box.innerHTML = '<p style="padding:40px 0">연구실 정보를 불러오는 중…</p>';
+  try {
+    const [row] = await sql(`select json_build_object(
+      'lab', (select row_to_json(l) from (select key, name, university, department, lab_name, research_topic, email, phone, profile_label, profile_url, source_label, source_url, note from labs where key = ${lit(k)}) l),
+      'stats', (select row_to_json(s) from lab_stats(array[${lit(k)}], ${f}, ${t}) s),
+      'total', (select row_to_json(s) from lab_stats(array[${lit(k)}], 1900, ${NOW}) s),
+      'yearly', (select coalesce(json_agg(y), '[]') from (select kind, year, n from lab_yearly where lab_key = ${lit(k)}) y),
+      'items', (select coalesce(json_agg(x), '[]') from (
+        select i.kind, coalesce(p.title, pt.title, pj.title) as title, coalesce(p.year, pt.year, pj.year) as yr, p.venue, p.doi, coalesce(p.url, pt.url, pj.url) as url,
+          p.paper_id, (p.abstract is not null) as has_abs, pt.applicant, pt.status, pj.agency, pj.end_year, pj.kind as pkind, pj.period_text
+        from lab_items i
+          left join papers p on i.kind = 'paper' and p.paper_id = i.item_key
+          left join patents pt on i.kind = 'patent' and pt.row_key = i.item_key
+          left join projects pj on i.kind = 'project' and pj.row_key = i.item_key
+        where i.lab_key = ${lit(k)} and i.kind in ('paper','patent','project')
+        order by yr desc nulls last limit 500) x)
+    ) as d`);
+    if (seq !== labSeq) return;
+    const d = row.d; if (!d.lab) { box.innerHTML = '<p style="padding:40px 0">연구실을 찾을 수 없어요.</p>'; return; }
+    labCache[k] = d; renderLab(k, d);
+  } catch (e) { if (seq === labSeq) box.innerHTML = `<p style="padding:40px 0">${esc(failText(e))}</p><button type="button" data-retry="lab">다시 시도</button>`; }
+}
+function renderLab(k, d) {
+  const L = d.lab, s = d.stats || {}, tot = d.total || {}, [f, t] = periodYears(state.period);
+  const items = d.items || [], byKind = kind => items.filter(x => x.kind === kind);
+  const now = items.filter(x => x.kind === 'project' && (x.end_year ?? x.yr) >= NOW).length;
+  const tabs = [['paper', '논문', byKind('paper').length], ['patent', '특허', byKind('patent').length], ['project', '과제·보고서', byKind('project').length]];
+  const link = (u, txt) => safeUrl(u) ? `<a href="${esc(u)}">${esc(txt || '원문')}</a>` : '';
+  const list = byKind(state.tab).map(x => {
+    const sub = x.kind === 'paper' ? [x.venue, x.doi ? 'DOI ' + x.doi : ''] : x.kind === 'patent' ? [x.applicant, x.status] : [x.pkind, x.agency, x.period_text];
+    const ai = x.kind === 'paper' ? `<button type="button" data-read="${esc(x.paper_id)}" title="${x.has_abs ? '저장된 초록으로 읽기' : '웹에서 초록을 찾아 읽기'}">AI로 읽기</button>` : '';
+    return `<li><span class="yr">${esc(x.yr ?? '—')}</span><div><div class="t">${esc(x.title)}</div><div class="s">${sub.filter(Boolean).map(esc).join(' · ')} ${link(x.url, '원문')}<span class="badge">출처 확인 자료</span></div></div>${ai}</li>`;
+  }).join('');
+  $('labbody').innerHTML = `
+    <div class="dhead"><div><a href="#search" class="muted">← 연구실 찾기</a><h1 style="margin-top:8px">${esc(L.name)}</h1><div class="meta">${esc(L.university)}${L.department ? ' · ' + esc(L.department) : ''}${L.lab_name ? ' · ' + esc(L.lab_name) : ''}</div></div><div class="dbtns">${labButtons(k)}</div></div>
+    <div class="dgrid">
+      <dl class="info">
+        ${L.research_topic ? `<dt>연구 주제</dt><dd>${esc(L.research_topic)}</dd>` : ''}
+        ${L.email ? `<dt>공개 이메일</dt><dd>${esc(L.email)}</dd>` : ''}
+        ${L.phone ? `<dt>업무 전화</dt><dd>${esc(L.phone)}</dd>` : ''}
+        ${safeUrl(L.profile_url) ? `<dt>소개</dt><dd>${link(L.profile_url, L.profile_label || '교수 소개')}</dd>` : ''}
+        ${safeUrl(L.source_url) ? `<dt>출처</dt><dd>${link(L.source_url, L.source_label || '출처')}</dd>` : ''}
+        ${L.note ? `<dt>참고</dt><dd class="muted" style="font-size:14px">${esc(L.note)}</dd>` : ''}
+        <dt>전체 기간 누적</dt><dd>논문 ${fmt(tot.paper_count)} · 특허 ${fmt(tot.patent_count)} · 과제 ${fmt(tot.project_count)}</dd>
+      </dl>
+      <div>
+        ${periodControls('lp')}
+        <div class="cards"><div><b>${fmt(s.paper_count)}</b><span>논문·발표 · ${esc(periodLabel(state.period))}</span></div><div><b>${fmt(s.patent_count)}</b><span>특허</span></div><div><b>${fmt(s.project_count)}</b><span>과제 (기간 겹침)</span></div><div><b>${s.latest_project_end ?? '—'}</b><span>가장 늦은 과제 종료 · 진행 중 ${now}건</span></div></div>
+        ${(s.paper_count || 0) + (s.patent_count || 0) + (s.project_count || 0) === 0 ? '<p class="muted">이 기간에는 실적이 없어요. 최근 임용된 교수님일 수 있어요. 연구실 소개와 모집 공고를 확인해 보세요.</p>' : ''}
+        <div class="chart"><h2>연도별 논문·특허·과제</h2><div class="legend"><span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="${COLORS[0]}" stroke-width="3"/></svg>논문</span><span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="currentColor" stroke-width="3"/></svg>특허</span><span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="${COLORS[2]}" stroke-width="3" stroke-dasharray="6 5"/></svg>과제</span></div><svg id="lchart" role="img" aria-label="연도별 실적"></svg><p class="muted" style="font-size:13px">Supabase lab_yearly · ${esc(periodLabel(state.period))} · 과제는 시작 연도 기준</p></div>
+        <div id="reader"></div>
+        <div class="tabs" role="tablist">${tabs.map(([kk, n, c]) => `<button type="button" role="tab" data-tab="${kk}" class="${state.tab === kk ? 'on' : ''}" aria-selected="${state.tab === kk}">${n} ${c}</button>`).join('')}</div>
+        <ul class="items">${list || '<li><span></span><span class="muted">연결된 자료가 없어요.</span></li>'}</ul>
+      </div>
+    </div>`;
+  const years = yearSeries(d.yearly, 'paper', [f, t]);
+  const ser = ['paper', 'patent', 'project'].map((kind, j) => ({ name: ['논문', '특허', '과제'][j], vals: years.map(y => d.yearly.filter(r => r.kind === kind && r.year === y).reduce((a, r) => a + Number(r.n), 0)) }));
+  lineChart($('lchart'), years, ser);
+  bindPeriod('lp', () => showLab(k, true));
+}
+
+/* ---------- AI로 읽기 ---------- */
+const splitSent = t => t.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\[])/).filter(Boolean);
+let reading = null;
+async function openReader(pid) {
+  if (!okPaper(pid)) return;
+  const box = $('reader'); box.innerHTML = '<div class="reader"><p>논문 정보를 불러오는 중…</p></div>'; box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    const [row] = await sql(`select json_build_object('p', (select row_to_json(p) from (select paper_id, title, year, venue, doi, url, abstract from papers where paper_id = ${lit(pid)}) p),
+      'ai', (select coalesce(json_object_agg(kind, content), '{}') from ai_results where paper_id = ${lit(pid)} and lang = 'ko')) as d`);
+    reading = { ...row.d.p, ai: row.d.ai || {}, sents: row.d.p.abstract ? splitSent(row.d.p.abstract) : [], webSources: [] };
+    renderReader();
+  } catch (e) { box.innerHTML = `<div class="reader"><p>${esc(failText(e))}</p></div>`; }
+}
+function renderReader(active) {
+  const r = reading; if (!r) return;
+  const abs = r.sents.length ? r.sents.map((s, i) => `<span data-sn="${i + 1}">[${i + 1}] ${esc(s)}</span>`).join(' ') : '<span class="muted">저장된 초록이 없어요. 아래 버튼을 누르면 AI가 웹에서 초록을 찾아 읽어요.</span>';
+  $('reader').innerHTML = `<div class="reader"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><h2>${esc(r.title)}</h2><button type="button" data-close-reader>닫기</button></div>
+    <div class="muted" style="font-size:14px">${esc([r.year, r.venue, r.doi ? 'DOI ' + r.doi : ''].filter(Boolean).join(' · '))} ${safeUrl(r.url) ? `<a href="${esc(r.url)}">원문</a>` : ''}</div>
+    <div class="abs" id="absbox">${abs}</div>
+    ${r.webSources.length ? `<div class="muted" style="font-size:13px">초록 출처: ${r.webSources.map(s => safeUrl(s.url) ? `<a href="${esc(s.url)}">${esc(s.title || s.url)}</a>` : '').join(' · ')}</div>` : ''}
+    <div class="rtabs">${r.sents.length ? [['summary', '3줄 요약'], ['translation', '문장별 번역'], ['prerequisites', '사전 지식'], ['ask', '질문하기']].map(([k, n]) => `<button type="button" data-ai="${k}" aria-pressed="${active === k}">${n}</button>`).join('') : '<button type="button" data-findabs>웹에서 초록 찾아 읽기</button>'}</div>
+    <div class="rout" id="rout"></div></div>`;
+}
+async function aiGen(kind) {
+  const r = reading, out = $('rout');
+  renderReader(kind);
+  const o = $('rout');
+  if (kind === 'ask') { o.innerHTML = `<form class="ask" id="askf"><input id="askq" placeholder="이 초록에 대해 궁금한 점" aria-label="질문" maxlength="300"><button type="submit">질문</button></form><div id="ans"></div>`; return; }
+  if (r.ai[kind]) return showAi(kind, r.ai[kind], '저장된 결과');
+  const s = await sampler(); if (!s) { o.textContent = '이 화면에서는 AI 기능을 쓸 수 없어요.'; return; }
+  o.innerHTML = '<p class="muted">AI가 만드는 중…</p>';
+  const doc = `논문 제목: ${r.title}\n초록(문장 번호):\n${r.sents.map((x, i) => `[${i + 1}] ${x}`).join('\n')}`;
+  const rules = '대학원 진학을 준비하는 한국 학생을 돕는다. 초록에 있는 내용만 근거로 한국어로 답하고, 없는 사실은 만들지 않는다. 교수나 연구실을 평가하지 않는다. JSON만 출력한다.';
+  const ask = { summary: `${rules}\n\n${doc}\n\n학생 눈높이 3줄 요약. 형식: {"what":"무엇을 연구했나","how":"어떻게 했나","found":"무엇을 알아냈나"}`,
+    translation: `${rules}\n\n${doc}\n\n각 문장을 자연스러운 한국어로 번역. 문장 수 ${r.sents.length}개와 순서를 지킨다. 형식: {"items":[{"idx":1,"ko":"번역"}]}`,
+    prerequisites: `${rules}\n\n${doc}\n\n읽기 전에 알아야 할 개념 3~5개를 쉽게 설명. 형식: {"items":[{"term":"용어(영어 원어)","explain":"쉬운 설명"}]}` }[kind];
+  try {
+    const v = await s.json(ask, { modelTier: 'quick' });
+    let content;
+    if (kind === 'summary') { if (!v?.what) throw Error('형식 오류'); content = { what: v.what, how: v.how, found: v.found }; }
+    else if (kind === 'translation') { if (!Array.isArray(v?.items)) throw Error('형식 오류'); content = r.sents.map((en, i) => ({ idx: i + 1, en, ko: v.items[i]?.ko || '' })); }
+    else { if (!Array.isArray(v?.items)) throw Error('형식 오류'); content = v.items.slice(0, 5); }
+    r.ai[kind] = content; showAi(kind, content, 'AI 생성');
+    if (r.abstract) sql(`insert into ai_results (paper_id, kind, lang, content, model) values (${lit(r.paper_id)}, ${lit(kind)}, 'ko', ${lit(JSON.stringify(content))}::jsonb, 'claude-sample') on conflict (paper_id, kind, lang) do nothing`).catch(() => {});
+  } catch (e) { o.innerHTML = `<p>AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.</p>`; }
+}
+function showAi(kind, c, note) {
+  const o = $('rout'); if (!o) return;
+  if (kind === 'summary') o.innerHTML = `<ol><li><b>무엇을</b> ${esc(c.what)}</li><li><b>어떻게</b> ${esc(c.how)}</li><li><b>무엇을 알아냈나</b> ${esc(c.found)}</li></ol>`;
+  else if (kind === 'translation') o.innerHTML = `<table>${c.map(x => `<tr><td class="muted" style="width:44%">${esc(x.en)}</td><td>${esc(x.ko)}</td></tr>`).join('')}</table>`;
+  else o.innerHTML = c.map(x => `<p><b>${esc(x.term)}</b><br>${esc(x.explain)}</p>`).join('');
+  o.insertAdjacentHTML('beforeend', `<p class="muted" style="font-size:13px">${esc(note)} · AI 답변은 틀릴 수 있어요. 원문과 함께 확인하세요.</p>`);
+}
+async function askAi(q) {
+  const r = reading, s = await sampler(), a = $('ans'); if (!a) return;
+  q = q.trim(); if (!q) { a.innerHTML = '<p class="ev">질문을 입력해 주세요</p>'; return; }
+  if (!s) { a.textContent = '이 화면에서는 AI 기능을 쓸 수 없어요.'; return; }
+  a.innerHTML = '<p class="muted">답변을 만드는 중…</p>';
+  try {
+    const v = await s.json(`대학원 진학 준비생을 돕는다. 아래 초록만 근거로 한국어로 답한다. 초록으로 답할 수 없으면 found를 false로 한다. JSON만 출력.\n\n논문 제목: ${r.title}\n초록(문장 번호):\n${r.sents.map((x, i) => `[${i + 1}] ${x}`).join('\n')}\n\n질문: ${q}\n\n형식: {"found":true,"answer":"답변","evidence":[문장번호]}`, { modelTier: 'quick', cache: false });
+    const ev = (Array.isArray(v?.evidence) ? v.evidence : []).filter(n => Number.isInteger(n) && n >= 1 && n <= r.sents.length);
+    const found = v?.found && ev.length;
+    a.innerHTML = found ? `<p>${esc(v.answer)}</p><div class="ev">근거: ${ev.map(n => `초록 ${n}번째 문장`).join(', ')}</div>` : '<p>이 자료에서는 확인할 수 없어요. 원문 전체나 교수님께 확인해 보세요.</p>';
+    document.querySelectorAll('#absbox [data-sn]').forEach(sp => sp.classList.toggle('hl', !!found && ev.includes(+sp.dataset.sn)));
+  } catch { a.innerHTML = '<p>AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.</p>'; }
+}
+async function findAbstract() {
+  const r = reading, s = await sampler(), o = $('rout'); if (!s) { o.textContent = '이 화면에서는 AI 기능을 쓸 수 없어요.'; return; }
+  o.innerHTML = '<p class="muted">웹에서 이 논문의 초록을 찾는 중… (30초 정도 걸릴 수 있어요)</p>';
+  try {
+    const res = await s(`다음 논문의 영어 초록 원문을 찾아라. 제목: ${r.title}${r.doi ? '\nDOI: ' + r.doi : ''}${r.year ? '\n연도: ' + r.year : ''}\n찾으면 초록 원문만 그대로 출력하고, 찾지 못하면 정확히 NOT_FOUND 만 출력한다. 다른 말은 쓰지 않는다.`, { webSearch: true });
+    const text = (res.text || '').trim();
+    if (!text || /NOT_FOUND/.test(text) || text.length < 120) { o.innerHTML = '<p>웹에서 초록을 찾지 못했어요. 원문 링크에서 확인해 주세요.</p>'; return; }
+    r.sents = splitSent(text); r.webSources = res.sources || []; renderReader();
+  } catch { o.innerHTML = '<p>지금은 초록을 찾을 수 없어요. 잠시 후 다시 시도해 주세요.</p>'; }
+}
+
+/* ---------- 비교·컨택 ---------- */
+let cmpSeq = 0;
+async function showCompare() {
+  const seq = ++cmpSeq, box = $('cmpbody'), keys = state.compare, [f, t] = periodYears(state.period);
+  const head = `<div class="chead"><h1>비교·컨택</h1><p class="muted">비교함에 담은 ${keys.length}/3곳을 같은 기간 기준으로 비교해요. 숫자는 Supabase lab_stats 함수가 계산합니다.</p></div>`;
+  if (!keys.length) { box.innerHTML = head + '<p style="padding:24px 0 60px">비교함이 비어 있어요. <a href="#search">연구실 찾기</a>에서 2~4곳을 담아 보세요.</p>'; return; }
+  box.innerHTML = head + '<p style="padding:24px 0">불러오는 중…</p>';
+  const arr = `array[${keys.map(lit).join(',')}]`;
+  try {
+    const [row] = await sql(`select json_build_object(
+      'labs', (select coalesce(json_agg(l), '[]') from (select key, name, university, department, lab_name, research_topic, email from labs where key = any(${arr})) l),
+      'stats', (select coalesce(json_agg(s), '[]') from lab_stats(${arr}, ${f}, ${t}) s),
+      'yearly', (select coalesce(json_agg(y), '[]') from (select lab_key, kind, year, n from lab_yearly where lab_key = any(${arr})) y),
+      'recent', (select coalesce(json_agg(r), '[]') from (select i.lab_key, p.title, p.year from lab_items i join papers p on p.paper_id = i.item_key where i.lab_key = any(${arr}) and i.kind = 'paper' order by p.year desc nulls last) r)
+    ) as d`);
+    if (seq !== cmpSeq) return;
+    renderCompare(row.d, head, [f, t]);
+  } catch (e) { if (seq === cmpSeq) box.innerHTML = head + `<p style="padding:24px 0">${esc(failText(e))}</p><button type="button" data-retry="compare">다시 시도</button>`; }
+}
+let cmpData = null;
+function renderCompare(d, head, [f, t]) {
+  cmpData = d;
+  const labs = state.compare.map(k => d.labs.find(l => l.key === k)).filter(Boolean), st = k => d.stats.find(s => s.lab_key === k) || {};
+  const rows = [['paper_count', '논문·발표'], ['patent_count', '특허'], ['project_count', '과제 (기간 겹침)'], ['latest_project_end', '가장 늦은 과제 종료']];
+  const best = key => { const v = labs.map(l => Number(st(l.key)[key] ?? -1)); const m = Math.max(...v); return m > 0 && labs.length > 1 ? v.map(x => x === m) : v.map(() => false); };
+  const [kindSel] = [state.cmpKind || 'paper'];
+  $('cmpbody').innerHTML = head + `
+    <div style="margin-top:20px">${periodControls('cp')}</div>
+    <div class="scroll"><table class="ctable"><thead><tr><th>${esc(periodLabel(state.period))}</th>${labs.map((l, j) => `<th><span style="display:inline-block;width:12px;height:12px;background:${COLORS[j]};margin-right:6px"></span><a href="#lab-${esc(l.key)}">${esc(l.name)}</a><div class="muted" style="font-weight:400;font-size:13px">${esc(l.university)}</div></th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([key, name]) => { const b = best(key); return `<tr><th scope="row">${name}</th>${labs.map((l, j) => `<td class="n ${b[j] ? 'best' : ''}">${st(l.key)[key] == null ? '—' : key === 'latest_project_end' ? st(l.key)[key] : fmt(st(l.key)[key])}</td>`).join('')}</tr>`; }).join('')}
+      <tr><th scope="row">연구 주제</th>${labs.map(l => `<td style="font-size:14px">${esc((l.research_topic || '').slice(0, 120))}</td>`).join('')}</tr>
+      <tr><th scope="row"></th>${labs.map(l => `<td><button type="button" data-act="cmp" data-k="${esc(l.key)}" style="min-height:36px;font-size:13px">비교함에서 빼기</button></td>`).join('')}</tr></tbody></table></div>
+    <div class="chart"><h2>연도별 추이</h2><div class="period" id="ck">${[['paper', '논문·발표'], ['patent', '특허'], ['project', '과제·보고서']].map(([k, n]) => `<button type="button" data-ck="${k}" aria-pressed="${kindSel === k}">${n}</button>`).join('')}</div>
+      <div class="legend">${labs.map((l, j) => `<span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="${COLORS[j]}" stroke-width="3" stroke-dasharray="${DASH[j]}"/></svg>${esc(l.name)}</span>`).join('')}</div>
+      <svg id="cchart" role="img" aria-label="연구실별 연도별 실적"></svg><p class="muted" style="font-size:13px">Supabase lab_yearly · ${esc(periodLabel(state.period))}</p></div>
+    <section class="mail"><div><h2>컨택 메일 초안</h2><p class="muted">교수님의 최근 논문과 내 연구를 연결한 초안을 만들어요. 입력한 내용은 저장하지 않아요.</p>
+      <label for="mlab">보낼 연구실</label><select id="mlab">${labs.map(l => `<option value="${esc(l.key)}">${esc(l.name)} · ${esc(l.university)}</option>`).join('')}</select>
+      <label for="mme">나를 소개하는 한두 줄</label><input id="mme" maxlength="200" placeholder="예: OO대학교 식품공학 석사 졸업 예정">
+      <label for="mres">내 연구 주제·관심사</label><textarea id="mres" maxlength="600" placeholder="예: 유산균의 항산화 활성 평가"></textarea>
+      <button type="button" id="mgo" style="margin-top:12px">초안 만들기</button></div>
+      <div><div class="draft" id="mdraft" aria-live="polite">초안이 여기에 나와요. 보내기 전에 내용을 직접 확인하고 고쳐 주세요.</div><button type="button" id="mcopy" style="margin-top:10px">복사</button></div></section>`;
+  const years = yearSeries(d.yearly, kindSel, [f, t]);
+  lineChart($('cchart'), years, labs.map(l => ({ name: l.name, vals: years.map(y => d.yearly.filter(r => r.lab_key === l.key && r.kind === kindSel && r.year === y).reduce((a, r) => a + Number(r.n), 0)) })));
+  bindPeriod('cp', showCompare);
+  $('ck').addEventListener('click', e => { const b = e.target.closest('[data-ck]'); if (b) { state.cmpKind = b.dataset.ck; renderCompare(cmpData, head, [f, t]); } });
+  $('mgo').addEventListener('click', makeMail);
+  $('mcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('mdraft').textContent); toast('복사했어요'); } catch { toast('복사할 수 없어요. 직접 선택해 복사해 주세요'); } });
+}
+async function makeMail() {
+  const s = await sampler(), out = $('mdraft'); if (!s) { out.textContent = '이 화면에서는 AI 기능을 쓸 수 없어요.'; return; }
+  const k = $('mlab').value, l = cmpData.labs.find(x => x.key === k), papers = cmpData.recent.filter(r => r.lab_key === k).slice(0, 2);
+  const me = $('mme').value.trim(), res = $('mres').value.trim();
+  if (!res) { out.textContent = '내 연구 주제·관심사를 입력해 주세요.'; return; }
+  out.textContent = '초안을 만드는 중…';
+  try {
+    await s(`한국어로 대학원 진학 컨택 메일 초안을 쓴다. 정중하고 구체적으로, 600자 안팎. 제목 한 줄, 본문.
+받는 분: ${l.name} 교수님 (${l.university} ${l.department || ''})
+교수님 연구 주제: ${(l.research_topic || '').slice(0, 300)}
+교수님 최근 논문: ${papers.map(p => `${p.title} (${p.year})`).join(' / ') || '확인된 논문 없음'}
+보내는 학생: ${me || '(이름·소속은 [ ]로 비워 둠)'}
+학생의 연구 관심사: ${res}
+규칙: 최근 논문 제목 1~2편을 언급하고 학생 연구와의 연결점을 구체적으로 쓴다. 학생이 말하지 않은 경력·성과는 만들지 않는다. 비울 곳은 [ ]로 둔다.`, { modelTier: 'quick', cache: false, onText: ({ text }) => { out.textContent = text; } });
+    out.textContent += '\n\n— 보내기 전에 내용을 직접 확인하고 고쳐 주세요.';
+  } catch { out.textContent = '지금은 초안을 만들 수 없어요. 잠시 후 다시 시도해 주세요.'; }
+}
+
+/* ---------- 모집공고 ---------- */
+let notices = null, nkind = 'all';
+async function showNotices() {
+  if (!notices) {
+    $('nlist').innerHTML = '<li>불러오는 중…</li>';
+    try { notices = await sql(`select key, kind, university, target, deadline, status, lab_name, professor, department, field, title, posted, url from notices order by (kind = 'deadline') desc, deadline nulls last, posted desc nulls last`); }
+    catch (e) { $('nlist').innerHTML = `<li>${esc(failText(e))}</li>`; return; }
+  }
+  const q = ($('nq').value || '').trim().toLowerCase(), today = new Date(), iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const soon = new Date(today); soon.setDate(soon.getDate() + 7); const isoSoon = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+  const rows = notices.filter(n => (nkind === 'all' || n.kind === nkind) && (!q || [n.university, n.field, n.lab_name, n.professor, n.title, n.department].join(' ').toLowerCase().includes(q)));
+  $('nlist').innerHTML = rows.map(n => { const dl = /^\d{4}-\d{2}-\d{2}$/.test(n.deadline || '') ? n.deadline : null;
+    return `<li><span class="dl ${dl && dl >= iso && dl <= isoSoon ? 'soon' : ''}">${esc(dl || n.deadline || '상시')}</span><div><div class="t">${esc(n.title || n.lab_name || '모집 공고')}</div><div class="s">${esc([n.university, n.department, n.lab_name, n.professor].filter(Boolean).join(' · '))}</div>${n.field ? `<div class="s">${esc(n.field)}</div>` : ''}</div><span class="s">${esc(n.target || '')}${safeUrl(n.url) ? ` · <a href="${esc(n.url)}">공고 원문</a>` : ''}</span></li>`; }).join('') || '<li>조건에 맞는 공고가 없어요.</li>';
+}
+
+/* ---------- 라우팅 ---------- */
+function route(soft) {
+  const h = location.hash.slice(1), m = /^lab-(\d{1,2}-\d{1,6})$/.exec(h);
+  const v = m ? 'lab' : ['compare', 'notices', 'data'].includes(h) ? h : 'search';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v === 'lab' ? 'search' : v)));
+  if (v === 'lab') { if (soft && labCache[m[1]]) renderLab(m[1], labCache[m[1]]); else showLab(m[1]); }
+  else if (v === 'compare') showCompare();
+  else if (v === 'notices') showNotices();
+  else if (v === 'search' && soft) document.querySelectorAll('#rlist .labbtns').forEach(el => { const k = el.querySelector('[data-k]')?.dataset.k; if (k) el.innerHTML = labButtons(k); });
+  if (!soft) window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-chip]'); if (!t) return;
+  if (t.dataset.act === 'cmp') toggleCompare(t.dataset.k);
+  else if (t.dataset.act === 'save') toggleSave(t.dataset.k);
+  else if (t.dataset.chip) { $('q').value = t.dataset.chip; runSearch(t.dataset.chip); }
+  else if (t.dataset.tab) { state.tab = t.dataset.tab; const k = location.hash.slice(5); if (labCache[k]) renderLab(k, labCache[k]); }
+  else if (t.dataset.read) openReader(t.dataset.read);
+  else if (t.dataset.ai) aiGen(t.dataset.ai);
+  else if (t.hasAttribute('data-findabs')) findAbstract();
+  else if (t.hasAttribute('data-close-reader')) { reading = null; $('reader').innerHTML = ''; }
+  else if (t.dataset.nk) { nkind = t.dataset.nk; document.querySelectorAll('[data-nk]').forEach(b => b.classList.toggle('on', b === t)); showNotices(); }
+  else if (t.dataset.retry) { if (t.dataset.retry === 'search') runSearch($('q').value); else route(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'sform') { runSearch($('q').value); }
+  else if (e.target.id === 'askf') askAi($('askq').value);
+});
+$('nq').addEventListener('input', () => notices && showNotices());
+addEventListener('hashchange', () => route());
+addEventListener('claude:export', e => e.detail.setRows('#rlist', [...document.querySelectorAll('#rlist .lab')].map(a => ({ 연구실: a.querySelector('h3')?.textContent, 소속: a.querySelector('.meta')?.textContent, 연구주제: a.querySelector('.topic')?.textContent || '', 실적: a.querySelector('.counts')?.textContent.replace(/\s+/g, ' ') }))));
+saveCompare(); route();
+loadStats(); runSearch('');
+}
+</script>
+</body>
+</html>
