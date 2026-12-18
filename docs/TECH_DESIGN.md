@@ -25,9 +25,10 @@
 ### 데이터 흐름
 
 1. **첫 화면**: 브라우저가 Worker에서 화면을 받은 뒤 `reader-*.js`의 `fetchTable(t)`가 Supabase RPC `site_rows(t, 기준 행 수)`를 호출해 표 11개(2, 3, 6, 7, 11, 12, 13, 15, 16, 17, 18)의 원본 행 배열을 받습니다. 사이트의 기존 화면 코드는 바뀌지 않습니다.
-2. **대체 경로**: 10초 안에 응답이 없거나 오류이면 내장 압축 자료(`data/*.bin`)를 쓰고 "지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요" 안내를 띄웁니다.
-3. **외부 API·AI**: 브라우저 → Edge Function → Semantic Scholar·Crossref·Gemini → 결과를 service_role로 DB에 저장 → 브라우저.
-4. **개인 설정**: 비교함(`lc2_compare`), 내 연구실함(`lc2_saved`), 메모(`lc2_notes`)는 localStorage에만 저장하고 서버로 보내지 않습니다.
+2. **속도**: 내장 압축 자료 해제와 DB 요청을 동시에 시작합니다. 받은 DB 응답은 브라우저 Cache Storage(`lc-db-v1`)에 저장해 재방문 때 바로 쓰고 뒤에서 새로 받아 갱신합니다.
+3. **대체 경로**: 10초 안에 응답이 없거나 오류이면 내장 압축 자료(`data/*.bin`)를 쓰고 "지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요" 안내를 띄웁니다.
+4. **외부 API·AI**: 브라우저 → Edge Function → Semantic Scholar·Crossref·Gemini → 결과를 service_role로 DB에 저장 → 브라우저.
+5. **개인 설정**: 비교함(`lc2_compare`), 내 연구실함(`lc2_saved`), 메모(`lc2_notes`)는 localStorage에만 저장하고 서버로 보내지 않습니다.
 
 ### DB로 옮기지 않은 것
 
@@ -60,7 +61,7 @@
 |---|---|---|---|
 | `site_rows(p_table, p_base)` | 표 번호, 사이트 기준 행 수 | 원본 행 jsonb 배열 | 사이트 `fetchTable` 대체. 행 수가 다르면 오류를 내 사이트가 내장 자료로 대체 |
 | `lab_stats(p_lab_keys, p_from_year, p_to_year)` | 교수 키 배열, 기간 | 논문 수·특허 수·과제 수·가장 늦은 과제 종료 연도 | 기간별 실적 비교 (숫자는 AI가 아닌 DB가 계산) |
-| `lab_yearly` | | 교수·종류·연도별 건수 | 연도별 꺾은선 차트 |
+| `lab_yearly` | | 교수·종류·연도별 건수 | 비교·컨택 화면의 연도별 실적 꺾은선 차트 (논문·특허·과제, 최근 5년·10년·전체) |
 | `professor_stats`, `professor_papers_by_year` | | | Semantic Scholar 캐시용 (예시 데이터 비교) |
 
 ## 4. ERD
@@ -114,7 +115,6 @@ SQL: [`supabase/migrations/20261218000000_init_labcompass.sql`](../supabase/migr
 
 ## 8. 알려진 한계와 다음 작업
 
-- 첫 데이터 표시 4.3초로 목표(3초)보다 느림 → 논문 표는 상세 진입 시 지연 로딩
-- 연도별 꺾은선 차트는 `lab_yearly` 뷰만 있고 화면은 미구현
+- 첫 방문 첫 데이터 표시 3.0~4.8초(해외 작업 공간에서 서울 DB까지 측정, DB 처리 자체는 0.4초 이내). 재방문은 브라우저 저장본으로 약 1.0초. 국내 접속 첫 방문 측정 필요
 - 사이트 링크 정보(교수↔자료)는 화면에서는 아직 내장 자료(`0.bin`)를 사용하고, DB의 `lab_items`는 기간별 실적 계산에 사용
 - v15는 ChatGPT Sites에 재배포해야 적용됨. 단일 HTML 내보내기(`index.html`)는 갱신하지 않음

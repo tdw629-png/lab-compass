@@ -441,8 +441,8 @@ dialog.gem-settings{width:min(570px,calc(100vw - 24px));margin:auto;max-height:9
 .gem-settings .gcMeter{font-size:14px;margin:15px 0 0}
 @media(max-width:540px){.gem-settings .gcTop{padding:10px 16px}.gem-settings .gcBody{padding:14px 16px 18px}.gem-settings details{padding:12px}.gem-settings .gcTop h2{font-size:19px}}
 @media print{dialog.gem-settings{display:none!important}}
-.rad-box,.rad-demo{--r-blue:#284cf2;--r-red:#c04a16;--r-green:#007b72}
-html.dark .rad-box,html.dark .rad-demo{--r-blue:#91b1ff;--r-red:#ff956f;--r-green:#57dfcd}
+.rad-box,.rad-demo,.lc-trend{--r-blue:#284cf2;--r-red:#c04a16;--r-green:#007b72}
+html.dark .rad-box,html.dark .rad-demo,html.dark .lc-trend{--r-blue:#91b1ff;--r-red:#ff956f;--r-green:#57dfcd}
 .rad-box{padding:27px 0 17px;margin-bottom:25px;border-bottom:1px solid var(--line);min-width:0;font-variant-numeric:tabular-nums}
 .rad-head,.rad-switch,.rad-about>summary,.rad-demo>summary{display:flex;align-items:center}
 .rad-head{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}
@@ -460,6 +460,7 @@ html.dark .rad-box,html.dark .rad-demo{--r-blue:#91b1ff;--r-red:#ff956f;--r-gree
 .rad-axis line{stroke:var(--hair);stroke-width:1.1}
 .rad-axis.chosen line{stroke:var(--teal);stroke-width:3;opacity:.68}
 .rad-axis.chosen text{fill:var(--teal)}
+.lc-trend{margin:22px 0;padding:18px;border:1px solid var(--line,#d9dfdd);border-radius:14px}.lc-trend h2{font-size:1.05rem;margin-bottom:10px}.lc-trend-ctl{flex-wrap:wrap;gap:6px;margin-bottom:10px}.lc-trend-ctl .btn[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor}.lc-trend-svg{width:100%;height:auto;display:block}.lc-trend-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:6px}.lc-trend-legend span{display:inline-flex;align-items:center;gap:6px}.lc-trend .rad-0{color:var(--r-blue)}.lc-trend .rad-1{color:var(--r-red)}.lc-trend .rad-2{color:var(--r-green,#2f7d4f)}
 .rad-box .rad-0{color:var(--r-blue)}
 .rad-box .rad-1{color:var(--r-red)}
 .rad-box .rad-2{color:var(--r-green)}
@@ -1040,4 +1041,4 @@ onmessage=async({data:m})=>{
   else await scan(m);
  }catch(e){postMessage({problem:e.message,uid:m.uid,page:m.page})}
 };
-</script><script src="/supabase-config.js"></script><script src="/reader-dcf654050231.js"></script></body></html>
+</script><script src="/supabase-config.js"></script><script src="/reader-79df5b4265ef.js"></script></body></html>

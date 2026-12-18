@@ -206,23 +206,42 @@ const pending={};
    - 10초 안에 응답이 없거나 실패하면 내장 압축 자료(data/*.bin)로 대체 */
 const DB_TABLES=new Set([2,3,6,7,11,12,13,15,16,17,18]);
 const LCDB={source:{},failed:false};
-async function dbRows(t){
- const cfg=window.LC_SUPABASE;
- if(!cfg?.url||!cfg?.key||!DB_TABLES.has(t))return null;
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+const LCDB_CACHE='lc-db-v1',LCDB_PRE={};
+const dbCacheKey=t=>new Request(location.origin+'/__lcdb/site_rows/'+t+'/'+lcBaseCount[t]);
+async function dbFetch(t){
+ const cfg=window.LC_SUPABASE,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
  try{
   const r=await fetch(cfg.url+'/rest/v1/rpc/site_rows',{method:'POST',signal:ctrl.signal,
    headers:{'Content-Type':'application/json',apikey:cfg.key,Authorization:'Bearer '+cfg.key},
    body:JSON.stringify({p_table:t,p_base:lcBaseCount[t]})});
   if(!r.ok)throw Error('HTTP '+r.status);
-  const rows=await r.json();
+  const text=await r.text(),rows=JSON.parse(text);
   if(!Array.isArray(rows)||rows.length!==lcBaseCount[t])throw Error('행 수 불일치');
+  try{const c=await caches.open(LCDB_CACHE);await c.put(dbCacheKey(t),new Response(text,{headers:{'Content-Type':'application/json'}}))}catch{}
+  return rows
+ }finally{clearTimeout(timer)}
+}
+async function dbCached(t){
+ try{const c=await caches.open(LCDB_CACHE),hit=await c.match(dbCacheKey(t));if(!hit)return null;
+  const rows=await hit.json();return Array.isArray(rows)&&rows.length===lcBaseCount[t]?rows:null}catch{return null}
+}
+/* 첫 화면 시작과 동시에 DB 요청을 미리 보냄 (내장 압축 자료 해제와 병렬) */
+function lcPrefetch(){for(const t of [2,3,6,7,11,13])if(!LCDB_PRE[t])LCDB_PRE[t]=dbRows(t)}
+async function dbRows(t){
+ const cfg=window.LC_SUPABASE;
+ if(!cfg?.url||!cfg?.key||!DB_TABLES.has(t))return null;
+ if(LCDB_PRE[t]){const p=LCDB_PRE[t];delete LCDB_PRE[t];return p}
+ try{
+  const cached=await dbCached(t);
+  if(cached){LCDB.source[t]='supabase-cache';dbFetch(t).catch(()=>{});return cached}  // 저장본을 바로 쓰고 뒤에서 갱신
+  const t0=Date.now();let rows;
+  try{rows=await dbFetch(t)}catch(e){if(Date.now()-t0>4000)throw e;rows=await dbFetch(t)}  // 일시적 실패는 한 번 더
   LCDB.source[t]='supabase';return rows
  }catch(e){
   LCDB.source[t]='bin';
   if(!LCDB.failed){LCDB.failed=true;console.warn('Supabase 연결 실패, 내장 자료로 대체:',e.message);setTimeout(()=>toast('지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요.'),500)}
   return null
- }finally{clearTimeout(timer)}
+ }
 }
 async function fetchTable(t){
  if(T[t])return T[t];
@@ -368,7 +387,7 @@ function paint(){
  runSearch(uid)
 }
 async function initApp(){
- try{lib=new ZSTDDecoder();await fetchTable(0);setup();readRoute()}catch(e){$('main').innerHTML='<div class="start">자료를 읽지 못했어요. '+esc(e.message)+' <button class="btn" onclick="location.reload()">다시 시도</button></div>';console.error(e)}
+ try{lib=new ZSTDDecoder();lcPrefetch();await fetchTable(0);setup();readRoute()}catch(e){$('main').innerHTML='<div class="start">자료를 읽지 못했어요. '+esc(e.message)+' <button class="btn" onclick="location.reload()">다시 시도</button></div>';console.error(e)}
 }
 
 
@@ -1335,11 +1354,62 @@ async function orgCopy() {
   }
   toast('초안을 복사했어요.');
 }
+/* ---- 연도별 실적 꺾은선 차트 (v15): Supabase 뷰 lab_yearly 사용 ---- */
+const LCTrend=(()=>{
+ const st={kind:'paper',span:10,data:{},keys:[]},names={paper:'논문·발표',patent:'특허',project:'과제·보고서'};
+ async function load(keys){
+  const need=keys.filter(k=>!st.data[k]);
+  if(!need.length)return true;
+  const cfg=window.LC_SUPABASE;if(!cfg?.url||!cfg?.key)return false;
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+  try{
+   const r=await fetch(cfg.url+'/rest/v1/lab_yearly?select=lab_key,kind,year,n&lab_key=in.('+need.map(encodeURIComponent).join(',')+')',
+    {signal:ctrl.signal,headers:{apikey:cfg.key,Authorization:'Bearer '+cfg.key}});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   for(const k of need)st.data[k]=[];
+   for(const row of await r.json())st.data[row.lab_key]?.push(row);
+   return true
+  }catch{return false}finally{clearTimeout(timer)}
+ }
+ function svg(list){
+  const now=new Date().getFullYear(),from=st.span?now-st.span+1:Math.min(now,...list.flatMap(p=>(st.data[p.key]||[]).filter(r=>r.kind===st.kind).map(r=>r.year)));
+  const years=[];for(let y=from;y<=now;y++)years.push(y);
+  const series=list.map(p=>years.map(y=>(st.data[p.key]||[]).filter(r=>r.kind===st.kind&&r.year===y).reduce((a,r)=>a+Number(r.n),0)));
+  const max=Math.max(1,...series.flat()),W=640,H=250,L=40,R=14,T=16,B=34,x=i=>L+(years.length<2?0:i*(W-L-R)/(years.length-1)),y=v=>T+(H-T-B)*(1-v/max);
+  const ticks=[0,Math.ceil(max/2),max].filter((v,i,a)=>a.indexOf(v)===i);
+  const step=Math.ceil(years.length/8);
+  return `<svg viewBox="0 0 ${W} ${H}" class="lc-trend-svg" role="img" aria-label="${esc(names[st.kind])} 연도별 건수">
+   ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".15"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v}</text>`).join('')}
+   ${years.map((yr,i)=>i%step&&i!==years.length-1?'':`<text x="${x(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${yr}</text>`).join('')}
+   ${series.map((vals,j)=>`<g class="rad-data rad-${j}"><polyline fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${['none','8 5','2 5'][j]}" points="${vals.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="currentColor"><title>${esc(orgName(list[j]))} ${years[i]}년 ${v}건</title></circle>`).join('')}</g>`).join('')}
+  </svg>`
+ }
+ function legend(list){return `<div class="lc-trend-legend">${list.map((p,j)=>`<span class="rad-data rad-${j}"><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${['none','8 5','2 5'][j]}"/></svg>${esc(orgName(p))}</span>`).join('')}</div>`}
+ function controls(){
+  const b=(group,val,label,cur)=>`<button class="btn" type="button" aria-pressed="${cur===val}" onclick="LCTrend.set('${group}','${val}')">${label}</button>`;
+  return `<div class="row lc-trend-ctl">${Object.entries(names).map(([k,v])=>b('kind',k,v,st.kind)).join('')}<span style="width:12px"></span>${[[5,'최근 5년'],[10,'최근 10년'],[0,'전체']].map(([v,l])=>b('span',String(v),l,String(st.span))).join('')}</div>`
+ }
+ async function mount(){
+  const el=document.getElementById('lc-trend');if(!el)return;
+  const list=orgProfiles(state.compare).slice(0,3);st.keys=list.map(p=>p.key);
+  if(!list.length){el.innerHTML='';return}
+  el.innerHTML='<p class="muted">연도별 실적을 불러오는 중…</p>';
+  const ok=await load(st.keys);
+  if(!document.getElementById('lc-trend'))return;
+  if(!ok){el.innerHTML='<p class="muted">지금은 DB에 연결할 수 없어 연도별 추이를 보여 드릴 수 없어요. 잠시 후 다시 열어 주세요.</p>';return}
+  const empty=list.every(p=>!(st.data[p.key]||[]).some(r=>r.kind===st.kind));
+  el.innerHTML=`<h2>연도별 실적 추이</h2>${controls()}${empty?'<p class="muted">선택한 종류의 연결 자료가 없어요. 최근 임용되었거나 자료가 아직 연결되지 않은 교수님일 수 있어요.</p>':svg(list)+legend(list)}
+   <p class="muted">Supabase lab_yearly 집계 · 사이트에 연결된 논문·특허·과제 기준 · 과제는 시작 연도 기준</p>`
+ }
+ function set(group,val){if(group==='kind')st.kind=val;else st.span=Number(val);mount()}
+ return {mount,set}
+})();
 function renderCompare() {
   const list=orgProfiles(state.compare).slice(0,3);
+  setTimeout(()=>LCTrend.mount(),0);
   return `<section class="org-wrap">
     ${orgHeading('비교·컨택',list.length+'/3','최대 세 곳의 연구 주제와 공개 자료를 비교해 보세요.',list.length,list.length<3)}
-    ${list.length?RadarLab.show(list)+orgTable(list):orgEmpty(true)+'<details class="rad-demo" ontoggle="RadarLab.preview(this)"><summary>식품생명공학 비교 예시 '+ico("chevron-down",16)+'</summary></details>'}
+    ${list.length?RadarLab.show(list)+'<section id="lc-trend" class="lc-trend"></section>'+orgTable(list):orgEmpty(true)+'<details class="rad-demo" ontoggle="RadarLab.preview(this)"><summary>식품생명공학 비교 예시 '+ico("chevron-down",16)+'</summary></details>'}
     ${orgForm()}
   </section>`;
 }
