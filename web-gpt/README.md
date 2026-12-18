@@ -7,3 +7,13 @@ GPT로 만든 사이트(site-v15)의 화면 코드와 스타일을 그대로 쓰
 - reader.js: site-v15 reader에서 dbFetch·LCTrend 조회를 lcmcp.js로 바꾸고, data/*.bin 대신 data/*.b64.txt(같은 내용의 base64)를 읽음
 - data/*.b64.txt는 저장소에 넣지 않음: `for f in site-v15/public/data/*.bin; do base64 -w0 "$f" > web-gpt/data/$(basename "$f" .bin).b64.txt; done`
 - 아티팩트에서 동작하지 않는 기능: 기기 내 AI(모델 다운로드), PDF 저장·인쇄, 외부 API(특허 원문, 원문 PDF)
+
+## 2026-12-18 추가 기능 (아티팩트판)
+- 원문 보기: `request_original`·`request_resolve` DB 함수 → Edge Function `original-fetch`가 공개 원문만 받아 `original_cache`에 잠시(24시간, 최대 150MB) 담고, 사이트가 커넥터로 읽어 내장 PDF 뷰어에 표시. 동시 받기 3건 제한, 공개 원문 없는 자료는 7일간 재조회 안 함.
+  - 원문 출처: 등록 원본(`original_files`), PubMed Central 공개 논문(`original_candidates`), OpenAlex 공개(OA) 원문, Google Patents 공보
+- 연구 성과 분야별 보기: `research_field_index`(행당 분야 코드 한 글자)로 논문·특허·과제 거르기
+- 공개 원문 표시: `research_oa_index`로 목록의 "원본 파일 확인"에 공개 원문 포함 (식품 분야부터)
+- AI 답변: 보는 사람의 Claude(sample 기능)로 답변
+- 저장·인쇄: downloads 기능으로 저장, 인쇄 버튼은 PDF 저장으로 대체
+- 데이터: 사이트 전 자료를 DB에 적재(`research_tables`·`research_chunks`·`research_rows` 뷰), ChatGPT 등으로 모은 자료는 `chatgpt_targets()` → `chatgpt_import` → `import_chatgpt()`
+- DB 구조: `supabase/snapshots/20261218_additions.sql`
