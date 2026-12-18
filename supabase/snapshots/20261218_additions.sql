@@ -511,3 +511,15 @@ begin
   return original_enqueue(fid, jsonb_build_object('id', fid, 'resolve', jsonb_build_object('kind', k, 'ident', i))) || ':' || fid;
 end $function$
 ;
+
+-- ===== 사이트 밖 수집 자료 넣기 (Table Editor만으로) =====
+-- 조사 목록 보기: CSV로 내보내 ChatGPT 등에 전달
+create or replace view public.collect_1_labs with (security_invoker = true) as select * from public.chatgpt_targets(100000) where kind = 'lab' limit 80;
+create or replace view public.collect_2_patents with (security_invoker = true) as select * from public.chatgpt_targets(100000) where kind = 'patent' limit 300;
+create or replace view public.collect_3_citations with (security_invoker = true) as select * from public.chatgpt_targets(100000) where kind = 'citation' limit 500;
+create or replace view public.collect_4_researchers with (security_invoker = true) as select * from public.chatgpt_targets(100000) where kind = 'researcher' limit 8;
+-- chatgpt_import에 CSV를 가져오면 자동으로 import_chatgpt() 실행
+create or replace function public.chatgpt_import_auto() returns trigger language plpgsql security definer set search_path = public as $$
+begin perform public.import_chatgpt(); return null; end $$;
+create trigger chatgpt_import_auto after insert on public.chatgpt_import for each statement execute function public.chatgpt_import_auto();
+-- 결과 확인: collect_results (가져온 시각·종류별 반영/거부 건수와 거부 이유)

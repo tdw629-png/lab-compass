@@ -15,5 +15,5 @@ GPT로 만든 사이트(site-v15)의 화면 코드와 스타일을 그대로 쓰
 - 공개 원문 표시: `research_oa_index`로 목록의 "원본 파일 확인"에 공개 원문 포함 (식품 분야부터)
 - AI 답변: 보는 사람의 Claude(sample 기능)로 답변
 - 저장·인쇄: downloads 기능으로 저장, 인쇄 버튼은 PDF 저장으로 대체
-- 데이터: 사이트 전 자료를 DB에 적재(`research_tables`·`research_chunks`·`research_rows` 뷰), ChatGPT 등으로 모은 자료는 `chatgpt_targets()` → `chatgpt_import` → `import_chatgpt()`
+- 데이터: 사이트 전 자료를 DB에 적재(`research_tables`·`research_chunks`·`research_rows` 뷰). 직접 모은 자료는 Supabase Table Editor에서 `collect_1_labs` 등 보기를 CSV로 내보내 조사한 뒤, 결과 CSV(kind,target,field,value,source_url)를 `chatgpt_import`에 가져오면 자동 반영(결과: `collect_results`)
 - DB 구조: `supabase/snapshots/20261218_additions.sql`
