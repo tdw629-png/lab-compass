@@ -35,6 +35,12 @@
 - 비교함에 김병오(7-12706)·박이주(7-0)를 담고 비교 화면 확인: 논문 최근 10년 선, 전체 기간 점 48개, 특허 전환 정상, 오류 0건
 - 김병오 교수 2022~2026년 값 합계 12건 = `lab_stats` 12건
 
+## 빌드한 사이트 확인
+
+- `npm run install:ci` → `npm run build` → `node handoff/check-worker.mjs`(OK) → `npm start`로 Wrangler 로컬 Worker(127.0.0.1:8787) 실행
+- 같은 Worker에 헤드리스 Chrome으로 접속: 표 11개 모두 Supabase에서 읽음, 비교 화면 연도별 차트 정상, 오류 0건
+- DB 구축 증거: [images/db-evidence.png](images/db-evidence.png) (테이블·RLS·행 수·anon 권한 시험·함수·마이그레이션·점검 결과)
+
 ## 남은 확인
 
 - ChatGPT Sites 재배포 후 실제 주소에서 TC-02 재확인

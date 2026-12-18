@@ -113,7 +113,13 @@ SQL: [`supabase/migrations/20261218000000_init_labcompass.sql`](../supabase/migr
 3. `python3 scripts/load.py` — 일회용 적재 함수로 업로드
 4. SQL로 행 수 검증, `site_rows` 결과와 원자료 비교
 
-## 8. 알려진 한계와 다음 작업
+## 8. 실행과 증거
+
+- 실행 방법: [RUN.md](RUN.md) (설치·빌드·검사·실행 확인 완료)
+- DB 구축 증거: [images/db-evidence.png](images/db-evidence.png)
+- 테스트 기록: [TEST_LOG.md](TEST_LOG.md)
+
+## 9. 알려진 한계와 다음 작업
 
 - 첫 방문 첫 데이터 표시 3.0~4.8초(해외 작업 공간에서 서울 DB까지 측정, DB 처리 자체는 0.4초 이내). 재방문은 브라우저 저장본으로 약 1.0초. 국내 접속 첫 방문 측정 필요
 - 사이트 링크 정보(교수↔자료)는 화면에서는 아직 내장 자료(`0.bin`)를 사용하고, DB의 `lab_items`는 기간별 실적 계산에 사용
