@@ -30,3 +30,9 @@ revoke all on public.original_import from anon, authenticated;
 -- import_originals(), original_import_trg(), 트리거 original_import_auto: 운영 DB 정의 참조
 
 -- request_resolve: DOI·PMID가 없는 자료는 'key:표-행'으로, 미리 등록된 원문이 있을 때만 받기 요청
+
+-- 연구실 제공 원문: Storage 'originals' 버킷(공개, PDF만), upload-original 함수(임시 로더 토큰)로 업로드
+--  오픈액세스(CC BY 등) 논문과 공개특허공보만 올림. 구독 논문은 올리지 않고 출판사 링크로 안내.
+--  original_candidates(kind, ident=DOI 또는 KR공보번호)에 Storage 주소 등록 → 사이트에서 원문 열기
+-- 새 논문(papers 12-36670~)·특허(patents 15-1919~)는 사이트가 기존 목록 뒤에 붙여 표시(lcMore)
+-- labs.duplicate_of: 이미 있는 교수와 같은 사람으로 판정된 새 연구실 → 사이트에서 숨김
