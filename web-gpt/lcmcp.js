@@ -45,6 +45,17 @@
     return parsePayload(await m.callTool('Supabase', 'execute_sql', { project_id: PID, query }));
   }
 
+  /* 일반 웹사이트(공개 배포)에서는 Claude 커넥터가 없으므로, 공개용 키로 DB의 읽기 전용 함수 lc_api만 부릅니다. */
+  const PUBLIC = !window.claude?.use;
+  async function rpc(op, a) {
+    const c = window.LC_SUPABASE;
+    if (!c?.url || !c?.key) throw Object.assign(Error('DB 설정이 없어요'), { code: 'no_mcp' });
+    const r = await fetch(c.url + '/rest/v1/rpc/lc_api', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ op, a: a || {} }) });
+    if (!r.ok) throw Error('DB 오류 ' + r.status);
+    return r.json();
+  }
+  const q = (op, a, sqlText) => PUBLIC ? rpc(op, a) : sql(sqlText);
+
   async function pool(jobs, n) {
     const out = new Array(jobs.length); let i = 0;
     await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, async () => {
@@ -62,9 +73,10 @@
     for (let a = 0; a < base; a += CHUNK) {
       const b = Math.min(base, a + CHUNK) - 1;
       jobs.push(async () => {
-        const q = `select coalesce(jsonb_agg(raw order by ${idx}),'[]'::jsonb) as r, count(*)::int as n from ${tbl} where ${col} like '${t}-%' and ${idx} between ${a} and ${b}`;
+        const qs = `select coalesce(jsonb_agg(raw order by ${idx}),'[]'::jsonb) as r, count(*)::int as n from ${tbl} where ${col} like '${t}-%' and ${idx} between ${a} and ${b}`;
         let res;
-        try { res = await sql(q); } catch (e) { if (e.code === 'no_mcp') throw e; res = await sql(q); }
+        const run = () => q('rows', { t, a, b }, qs);
+        try { res = await run(); } catch (e) { if (e.code === 'no_mcp') throw e; res = await run(); }
         const r = res?.[0]?.r, list = typeof r === 'string' ? JSON.parse(r) : r;
         if (!Array.isArray(list) || list.length !== b - a + 1) throw Error(t + '번 표 ' + a + '행부터 행 수 불일치');
         return list;
@@ -80,7 +92,7 @@
     if (!MORE[t] || !Number.isInteger(from) || from < 0) return [];
     const [tbl, col, dup] = MORE[t];
     const idx = `(case when ${col} ~ '^[0-9]+-[0-9]+$' then split_part(${col},'-',2)::int end)`;
-    const res = await sql(`select ${idx} as i, raw, ${dup} as d from ${tbl} where ${col} like '${t}-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
+    const res = await q('more', { t, from }, `select ${idx} as i, raw, ${dup} as d from ${tbl} where ${col} like '${t}-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
     const out = []; out.skip = {};
     for (const r of res || []) {
       if (Number(r.i) !== from + out.length) break;
@@ -92,7 +104,7 @@
   async function yearly(keys) {
     const ok = keys.filter(k => /^\d{1,2}-\d{1,6}$/.test(k));
     if (!ok.length) return [];
-    return sql(`select lab_key, kind, year, n from lab_yearly where lab_key in (${ok.map(k => `'${k}'`).join(',')})`);
+    return q('yearly', { keys: ok }, `select lab_key, kind, year, n from lab_yearly where lab_key in (${ok.map(k => `'${k}'`).join(',')})`);
   }
 
   window.LCMCP = { rows, yearly, sql, more };
@@ -107,7 +119,7 @@
     const t0 = Date.now(); let gap = 2000;
     for (;;) {
       if (signal?.aborted) throw Error('중지');
-      const st = (await sql(`select public.request_original('${id}') as s`))?.[0]?.s;
+      const st = (await q('req_orig', { id }, `select public.request_original('${id}') as s`))?.[0]?.s;
       if (st === 'ready') break;
       if (st !== 'requested' && st !== 'busy') throw Error('원본을 받을 수 없어요');
       if (Date.now() - t0 > 180000) throw Error('원본을 받는 시간이 너무 길어요');
@@ -116,11 +128,11 @@
     return readChunks(id, signal);
   }
   async function readChunks(id, signal) {
-    const total = (await sql(`select max(total)::int as t from original_cache where id='${id}'`))?.[0]?.t;
+    const total = (await q('orig_total', { id }, `select max(total)::int as t from original_cache where id='${id}'`))?.[0]?.t;
     if (!Number.isInteger(total) || total < 1) throw Error('원본 조각이 없어요');
     const parts = await pool(Array.from({ length: total }, (_, k) => async () => {
       if (signal?.aborted) throw Error('중지');
-      const b = (await sql(`select b64 from original_cache where id='${id}' and chunk_no=${k}`))?.[0]?.b64;
+      const b = (await q('orig_chunk', { id, k }, `select b64 from original_cache where id='${id}' and chunk_no=${k}`))?.[0]?.b64;
       if (typeof b !== 'string' || !b) throw Error('원본 조각을 읽지 못했어요');
       return b64bytes(b);
     }), 3);
@@ -142,7 +154,7 @@
         const c = await caches.open('lc-db-v1'), hit = await c.match(FKEY());
         if (hit) { const o = await hit.json(); if (o?.t && Date.now() - o.ts < 86400000) return o.t; }
       } catch {}
-      const rows = await sql('select table_no, codes, majors from research_field_index');
+      const rows = await q('fields', {}, 'select table_no, codes, majors from research_field_index');
       const t = {}; for (const r of rows || []) t[r.table_no] = { c: r.codes || '', m: r.majors || '' };
       if (!Object.keys(t).length) throw Error('분야 색인이 없어요');
       try { const c = await caches.open('lc-db-v1'); await c.put(FKEY(), new Response(JSON.stringify({ ts: Date.now(), t }), { headers: { 'Content-Type': 'application/json' } })); } catch {}
@@ -174,7 +186,7 @@
   let oaP, oaMem = null;
   // 공개 원문이 있는 행 번호만 받음(약 7만 글자). 브라우저에 7일 보관, 지나면 저장본을 쓰면서 뒤에서 새로 받음
   async function oaFetch() {
-    const rows = await sql('select table_no, ones from research_oa_index');
+    const rows = await q('oa', {}, 'select table_no, ones from research_oa_index');
     const t = {}; for (const r of rows || []) t[r.table_no] = r.ones || '';
     try { const c = await caches.open('lc-db-v1'); await c.put(OKEY(), new Response(JSON.stringify({ ts: Date.now(), t }), { headers: { 'Content-Type': 'application/json' } })); } catch {}
     return t;
@@ -207,12 +219,12 @@
   /* 등록 원본이 없는 자료: 논문은 DOI·PMID로 OpenAlex·Europe PMC 공개 원문을, 특허는 번호로 Google Patents 공보를
      Supabase가 찾아 받아 둡니다(request_resolve). 찾은 원문은 original_files 목록에 남아 다음부터 바로 열려요. */
   async function resolveRaw(kind, ident, signal) {
-    const q = String(ident || '').trim().replace(/'/g, "''");
-    if (!q) throw Error('번호가 없어요');
+    const qq = String(ident || '').trim().replace(/'/g, "''");
+    if (!qq) throw Error('번호가 없어요');
     const t0 = Date.now(); let id = '', gap = 2000;
     for (;;) {
       if (signal?.aborted) throw Error('중지');
-      const st = String((await sql(`select public.request_resolve('${kind}', '${q}') as s`))?.[0]?.s || '');
+      const st = String((await q('resolve', { kind, q: String(ident || '').trim() }, `select public.request_resolve('${kind}', '${qq}') as s`))?.[0]?.s || '');
       const [s, i] = st.split(':'); id = i || '';
       if (s === 'ready' && /^r[0-9a-f]{25}$/.test(id)) break;
       if (s !== 'requested' && s !== 'busy') throw Error(s === 'notfound' ? '공개(오픈액세스) 원문이 없는 자료예요' : '원문을 받을 수 없어요');
@@ -228,7 +240,7 @@
     if (!ident) return null;
     const buf = await resolveRaw('paper', ident, signal);
     let info = {};
-    try { info = (await sql(`select url, source from original_files where id='${resolveRaw.last}'`))?.[0] || {}; } catch {}
+    try { info = (await q('orig_info', { id: resolveRaw.last }, `select url, source from original_files where id='${resolveRaw.last}'`))?.[0] || {}; } catch {}
     return { blob: new Blob([buf], { type: 'application/pdf' }), type: 'PDF', title: p.title, url: /^https:\/\//.test(info.url || '') ? info.url : '', source: info.source || '공개 원문', credit: p.author || '', license: '' };
   }
   window.LCRESOLVE = { raw: resolveRaw, paper: resolvePaper };
@@ -253,6 +265,10 @@
     } catch { try { typeof toast === 'function' ? toast(m) : console.warn(m); } catch {} }
   };
   async function save(data, filename) {
+    if (PUBLIC) {
+      try { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename; a.dataset.lcDirect = '1'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; }
+      catch { note('파일을 저장하지 못했어요.'); return false; }
+    }
     const d = await dl();
     if (!d) { note('이 화면에서는 파일을 저장할 수 없어요.'); return false; }
     try { await d.save({ filename, data }); note('저장했어요 · ' + String(filename).slice(0, 60)); return true; }
@@ -266,7 +282,7 @@
       return false;
     }
   }
-  document.addEventListener('click', ev => {
+  if (!PUBLIC) document.addEventListener('click', ev => {
     const a = ev.target?.closest?.('a[download]');
     if (!a || !/^(blob|data):/.test(a.getAttribute('href') || '')) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -291,7 +307,7 @@
   const sampleFn = () => sampleP ??= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
   async function askClaude(messages, onProgress, onToken) {
     const s = await sampleFn();
-    if (!s) throw Error('이 화면에서는 AI 답변을 쓸 수 없어요. 근거 찾기를 이용해 주세요.');
+    if (!s) throw Error(PUBLIC ? 'AI 답변은 준비 중이에요. 근거 찾기를 이용해 주세요.' : '이 화면에서는 AI 답변을 쓸 수 없어요. 근거 찾기를 이용해 주세요.');
     const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
     const turns = messages.filter(m => m.role === 'user' || m.role === 'assistant').map(m => ({ role: m.role, content: String(m.content || ' ') }));
     if (!turns.length || turns[0].role !== 'user') turns.unshift({ role: 'user', content: '지침을 읽어 주세요.' });
@@ -312,7 +328,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // 아티팩트 안에서는 브라우저 인쇄 창이 막혀 있어, 인쇄 버튼은 PDF로 저장해 그 파일을 인쇄하게 한다.
     let printing = false;
-    window.print = () => {
+    if (!PUBLIC) window.print = () => {
       if (printing) { note('인쇄용 PDF를 만들지 못했어요.'); return; } // savePDF가 실패하면 다시 print를 부르므로 반복 방지
       printing = true; setTimeout(() => { printing = false; }, 3000);
       try {

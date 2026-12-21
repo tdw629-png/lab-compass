@@ -36,3 +36,8 @@ revoke all on public.original_import from anon, authenticated;
 --  original_candidates(kind, ident=DOI 또는 KR공보번호)에 Storage 주소 등록 → 사이트에서 원문 열기
 -- 새 논문(papers 12-36670~)·특허(patents 15-1919~)는 사이트가 기존 목록 뒤에 붙여 표시(lcMore)
 -- labs.duplicate_of: 이미 있는 교수와 같은 사람으로 판정된 새 연구실 → 사이트에서 숨김
+
+-- 공개 웹사이트용 읽기 전용 관문: lc_api(op, a) — anon 실행 가능, 정해진 조회만 허용
+--  rows(t,a,b ≤5000행) · more(t,from) · yearly(keys ≤300) · req_orig/orig_total/orig_chunk(id) · fields · oa · resolve(kind,q) · orig_info(id)
+--  임의 SQL 불가, statement_timeout 20s. 정의는 운영 DB 참조.
+-- 연구실 명단 대량 넣기: lab_import_bulk(p_token, p_rows) — 임시 로더 토큰 필요(anon 실행), import는 별도 실행
