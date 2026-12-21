@@ -241,13 +241,14 @@ async function dbRows(t){
 async function fetchTable(t){
  if(T[t])return T[t];
  if(!pending[t])pending[t]=(async()=>{
-  if(t!==0){const rows=await dbRows(t);if(rows){lcMergeTable(t,rows);T[t]=rows;return rows}}
+  if(t!==0){const rows=await dbRows(t);if(rows){await lcMore(t);lcMergeTable(t,rows);T[t]=rows;return rows}}
   const c=await bytes(t);let a;
   try{await lib.init();a=lib.decode(c,SIZES[t]);if(a.length!==SIZES[t])throw Error()}catch{a=fzstd.decompress(c)}
   if(a.length!==SIZES[t])throw Error('자료를 모두 읽지 못했습니다.');
   let obj=JSON.parse(new TextDecoder().decode(a));
   if(t===0){const inBase=Object.keys(obj).map(Number).filter(k=>DB_TABLES.has(k)&&Array.isArray(obj[k]));
    const fromDb=await Promise.all(inBase.map(dbRows));inBase.forEach((k,i)=>{if(fromDb[i])obj[k]=fromDb[i]});}
+  if(t===0&&Array.isArray(obj[7]))await lcMore(7);else if(t===7)await lcMore(7);
   if(t===0){for(const k of Object.keys(obj))if(Array.isArray(obj[k]))lcMergeTable(+k,obj[k]);Object.assign(T,obj)}else{if(Array.isArray(obj))lcMergeTable(t,obj);T[t]=obj}return obj
  })().catch(e=>{delete pending[t];throw e});
  return pending[t]
@@ -398,12 +399,24 @@ Object.assign(BOOK.board.major,LCRev.major);
 Object.assign(BOOK.board.scope,LCRev.scope);
 Object.assign(BOOK.coauthors,LCRev.labels);
 Object.assign(BOOK.reading.pmids,LCRev.pmids);
+/* DB에 새로 추가된 연구실(ChatGPT 수집분)을 기존 목록 뒤에 붙임. 저장본을 바로 쓰고 뒤에서 갱신 */
+const LCDB_MORE={};
+async function lcMore(t){
+ if(t!==7||!window.LCMCP?.more||LCDB_MORE[t])return;
+ const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more/7/'+from);
+ let cached=null;try{const c=await caches.open(LCDB_CACHE),h=await c.match(key);if(h)cached=await h.json()}catch{}
+ const fresh=window.LCMCP.more(t,from).then(async r=>{try{const c=await caches.open(LCDB_CACHE);await c.put(key,new Response(JSON.stringify(r),{headers:{'Content-Type':'application/json'}}))}catch{}return r});
+ if(Array.isArray(cached)){fresh.catch(()=>{});LCDB_MORE[t]=cached;return}
+ try{LCDB_MORE[t]=await Promise.race([fresh,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),8000))])}catch{LCDB_MORE[t]=[]}
+}
 function lcMergeTable(t,rows){
  const extra=LCRev.append[t];
  if(extra){
   if(rows.length!==lcBaseCount[t])throw Error('추가 자료의 기준 목록이 달라졌습니다.');
   rows.push(...extra)
  }
+ const more=LCDB_MORE[t];
+ if(more&&more.length&&rows.length===lcBaseCount[t]+(extra?extra.length:0))rows.push(...more);
  for(const [id,item]of Object.entries(LCRev.edits)){
   const [tab,j]=id.split('-').map(Number);
   if(+t===tab)rows[j]=item
@@ -897,7 +910,7 @@ async function runSearch(id){
   }
   if(id!==uid)return;
   if(rt==='papers'||rt==='all')found=divideResults(found,a,q);
-  if(window.LCOA&&(rt==='papers'||rt==='all')){await LCOA.load().catch(()=>{});if(id!==uid)return}
+  if(window.LCOA&&(rt==='papers'||rt==='all')){if(a.original||LCOA.ready()){await LCOA.load().catch(()=>{});if(id!==uid)return}else LCOA.load().then(()=>{if(id===uid&&!jobBusy)renderResults()}).catch(()=>{})}
   if(a.original)found=found.filter(v=>OriginalFiles.keys(keyOf(v%1e7)).length||(window.LCOA&&LCOA.has(v)));
   if((a.group||a.major)&&['papers','patents','projects'].includes(rt)&&window.LCFIELD){try{found=await LCFIELD.filter(found,a)}catch(e){console.warn('분야 색인',e)}if(id!==uid)return}
   hits=rank(found);last=code;jobBusy=false;$('progress').innerHTML='';renderResults()
@@ -4992,9 +5005,18 @@ function list(){
 function msg(s,t){
  if(!live(s))return;
  const artifactMiss=window.LCMCP&&/직접 열 수 있는 공개 원문을 찾지 못했/.test(t||'');
- if(artifactMiss)t='이 화면에서는 공개 원문을 직접 불러올 수 없어요. 제공처에서 원문을 열거나, 가지고 있는 PDF를 불러와 주세요.';
+ if(artifactMiss)t='공개(무료) 원문이 없는 논문이에요. 유료 논문은 출판사 페이지에서 볼 수 있어요. 가지고 있는 PDF가 있으면 불러와 주세요.';
  set('nbBanner',t);
- if(artifactMiss){const u=lcOriginalURL(s.base?.k)||(/^https:\/\//.test(s.base?.source||'')?s.base.source:''),b=el('nbBanner');if(u&&b)b.insertAdjacentHTML('beforeend',' '+lcOpenLink(u,lcOriginalURL(s.base?.k)?'원문 PDF 열기':'제공처 페이지 열기'))}
+ if(artifactMiss){
+  const p=s.p||{},doi=String(p.doi||'').replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi\s*/i,'').trim(),pm=String(p.pmid||'').trim(),reg=lcOriginalURL(s.base?.k);
+  const links=[];
+  if(reg)links.push([reg,'원문 PDF 열기']);
+  if(/^10\.\d{4,9}\/\S+$/.test(doi))links.push(['https://doi.org/'+doi,'출판사 페이지(유료일 수 있음)']);
+  if(/^\d{1,9}$/.test(pm))links.push(['https://pubmed.ncbi.nlm.nih.gov/'+pm+'/','PubMed']);
+  const src=s.base?.source||'';if(/^https:\/\//.test(src)&&!links.some(x=>x[0]===src))links.push([src,'제공처 페이지']);
+  if(!links.length&&p.title)links.push(['https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Google 학술검색']);
+  const b=el('nbBanner');if(b&&links.length)b.insertAdjacentHTML('beforeend',' '+links.map(([u,l])=>lcOpenLink(u,l)).join(' '))
+ }
 }
 function status(p){
  if(!p)return null;

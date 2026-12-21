@@ -73,13 +73,23 @@
     return (await pool(jobs, PARALLEL)).flat();
   }
 
+  /* 기존 목록 뒤에 새로 추가된 연구실(7-기준수 이후). 번호가 이어지는 행만 돌려줌 */
+  async function more(t, from) {
+    t = Number(t); from = Number(from);
+    if (t !== 7 || !Number.isInteger(from) || from < 0) return [];
+    const idx = `(case when key ~ '^[0-9]+-[0-9]+$' then split_part(key,'-',2)::int end)`;
+    const res = await sql(`select ${idx} as i, raw from labs where key like '7-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
+    const out = [];
+    for (const r of res || []) { if (Number(r.i) !== from + out.length) break; out.push(typeof r.raw === 'string' ? JSON.parse(r.raw) : r.raw); }
+    return out;
+  }
   async function yearly(keys) {
     const ok = keys.filter(k => /^\d{1,2}-\d{1,6}$/.test(k));
     if (!ok.length) return [];
     return sql(`select lab_key, kind, year, n from lab_yearly where lab_key in (${ok.map(k => `'${k}'`).join(',')})`);
   }
 
-  window.LCMCP = { rows, yearly, sql };
+  window.LCMCP = { rows, yearly, sql, more };
 
   /* ---- 원본 파일(논문·특허·보고서 PDF) ----
      아티팩트는 외부 PDF에 접속할 수 없어, DB 함수 request_original()로 Supabase가 등록된 원본만 받아
@@ -154,23 +164,36 @@
   /* ---- 미리 찾은 공개(OA) 원문 표시 ----
      DB research_oa_index: 표마다 행 순서대로 '1' 공개 원문 있음, '0' 없음, '-' 미확인.
      연구 성과 화면에서 한 번 받아 6시간 보관합니다. */
-  const OKEY = () => new Request(location.origin + '/__lcdb/oa/v1');
+  const OKEY = () => new Request(location.origin + '/__lcdb/oa/v2');
   let oaP, oaMem = null;
+  // 공개 원문이 있는 행 번호만 받음(약 7만 글자). 브라우저에 7일 보관, 지나면 저장본을 쓰면서 뒤에서 새로 받음
+  async function oaFetch() {
+    const rows = await sql('select table_no, ones from research_oa_index');
+    const t = {}; for (const r of rows || []) t[r.table_no] = r.ones || '';
+    try { const c = await caches.open('lc-db-v1'); await c.put(OKEY(), new Response(JSON.stringify({ ts: Date.now(), t }), { headers: { 'Content-Type': 'application/json' } })); } catch {}
+    return t;
+  }
+  const toSets = t => { const o = {}; for (const k in t) o[k] = new Set(t[k] ? t[k].split(',').map(Number) : []); return o; };
   function oaIndex() {
     return oaP ??= (async () => {
       try {
         const c = await caches.open('lc-db-v1'), hit = await c.match(OKEY());
-        if (hit) { const o = await hit.json(); if (o?.t && Date.now() - o.ts < 6 * 3600000) return (oaMem = o.t); }
+        if (hit) {
+          const o = await hit.json();
+          if (o?.t) {
+            if (Date.now() - o.ts > 7 * 86400000) oaFetch().then(t => { oaMem = toSets(t); }).catch(() => {});
+            return (oaMem = toSets(o.t));
+          }
+        }
       } catch {}
-      const rows = await sql('select table_no, flags from research_oa_index');
-      const t = {}; for (const r of rows || []) t[r.table_no] = r.flags || '';
-      try { const c = await caches.open('lc-db-v1'); await c.put(OKEY(), new Response(JSON.stringify({ ts: Date.now(), t }), { headers: { 'Content-Type': 'application/json' } })); } catch {}
-      return (oaMem = t);
+      return (oaMem = toSets(await oaFetch()));
     })().catch(e => { oaP = null; throw e; });
   }
-  const flagOf = (t, j) => (oaMem && oaMem[t] ? oaMem[t][j] : '') || '';
+  const flagOf = (t, j) => (oaMem && oaMem[t] && oaMem[t].has(j)) ? '1' : '';
+  const oaReady = () => !!oaMem;
   window.LCOA = {
     load: oaIndex,
+    ready: oaReady,
     has: v => { const x = v % 1e7; return flagOf(Math.floor(x / 100000), x % 100000) === '1'; },
     flagKey: k => { const [t, j] = String(k).split('-'); return flagOf(+t, +j); }
   };
@@ -195,7 +218,7 @@
   }
   async function resolvePaper(p, signal) {
     const doi = String(p?.doi || '').trim().toLowerCase(), pmid = String(p?.pmid || '').trim();
-    const ident = /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : /^\d{1,9}$/.test(pmid) ? 'pmid:' + pmid : '';
+    const ident = /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : /^\d{1,9}$/.test(pmid) ? 'pmid:' + pmid : /^\d{1,3}-\d{1,7}$/.test(String(p?.k || '')) ? 'key:' + p.k : '';
     if (!ident) return null;
     const buf = await resolveRaw('paper', ident, signal);
     let info = {};
