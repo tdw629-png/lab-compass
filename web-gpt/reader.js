@@ -886,8 +886,15 @@ function filterSmall(t,ids,q,a){
   ids.push(keyFor(t,j,r));
  }
 }
+/* 연구생 모집 공고: 마감일이 오늘(한국 시간)보다 지난 공고는 '마감됨'으로 표시하고 목록 뒤로 보냄 */
+const kstToday=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+function noticePast(r){const m=/^(\d{4}-\d\d-\d\d)/.exec(String(r?.[2]||''));return !!m&&m[1]<kstToday()}
 function rank(ids){
  const a=active,r=state.route;
+ if(['notices','recruit_all'].includes(r)&&!a.sort){
+  const past=new Map(ids.map(id=>{const k=keyOf(id%1e7);return [id,/^[23]-/.test(k)&&noticePast(getRow(k))?1:0]}));
+  ids.sort((x,y)=>past.get(x)-past.get(y));
+ }
  if(r==='seasons'){
   const priority={today:0,open:1,soon:2,unknown:3,closed:4};
   ids.sort((a,b)=>{let x=latestFor(a%100000),y=latestFor(b%100000);return active.sort==='latest'?y.order-x.order:priority[x.status]-priority[y.status]||((['open','soon'].includes(x.status)?1:-1)*(x.order-y.order))||a-b})
@@ -955,7 +962,7 @@ function info(k){
  if(t>=22)return[r[2],[r[0],r[4]].join(' · '),r[3],source(t)+' · '+y+((t>=32&&t<=37?r[9]:t>=72?r[11]:null)?' · 철회 표기':'')];
  switch(t){
   case 1:case 14:return[r[0]+'년',META[t].name,r.slice(1).map((v,j)=>META[t].headers[j+1]+' '+(v??'—')).join(' · '),'연도별 집계'];
-  case 2:case 3:return[r[4]||r[10],[r[0],r[6],r[5],r[1]].filter(Boolean).join(' · '),[r[8],r[7]].filter(Boolean).join(' · '),r[2]?r[2]+(String(r[2]).includes('마감')?'':' 마감'):r[3]];
+  case 2:case 3:return[r[4]||r[10],[r[0],r[6],r[5],r[1]].filter(Boolean).join(' · '),[r[8],r[7]].filter(Boolean).join(' · '),r[2]?(noticePast(r)?'마감됨 · ':'')+r[2]+(String(r[2]).includes('마감')?'':' 마감'):r[3]];
   case 4:{const z=latestFor(+k.split('-')[1]);return [r[0],z.title,z.period,z.label]}
   case 5:return[r[0]+' · '+r[3],['접수 '+(r[4]||'시작일 미확인')+' ~ '+(r[5]||'마감 미확인'),r[7]&&'서류 '+r[7],r[8]&&'면접·전형 '+r[8]].filter(Boolean).join(' · '),r[10],r[1]+'학년도 '+r[2]];
   case 6:return[r[0]+' · '+r[1],[r[3],r[4],r[5]].filter(Boolean).join(' · '),[r[11],r[6]].filter(Boolean).join(' · '),r[2]];
