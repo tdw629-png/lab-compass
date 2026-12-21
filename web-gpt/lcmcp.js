@@ -78,9 +78,13 @@
     t = Number(t); from = Number(from);
     if (t !== 7 || !Number.isInteger(from) || from < 0) return [];
     const idx = `(case when key ~ '^[0-9]+-[0-9]+$' then split_part(key,'-',2)::int end)`;
-    const res = await sql(`select ${idx} as i, raw from labs where key like '7-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
-    const out = [];
-    for (const r of res || []) { if (Number(r.i) !== from + out.length) break; out.push(typeof r.raw === 'string' ? JSON.parse(r.raw) : r.raw); }
+    const res = await sql(`select ${idx} as i, raw, duplicate_of as d from labs where key like '7-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
+    const out = []; out.skip = {};
+    for (const r of res || []) {
+      if (Number(r.i) !== from + out.length) break;
+      out.push(typeof r.raw === 'string' ? JSON.parse(r.raw) : r.raw);
+      if (r.d) out.skip['7-' + r.i] = String(r.d); // 이미 있는 교수와 같은 사람: 목록에서 숨기고 기존 연구실로 연결
+    }
     return out;
   }
   async function yearly(keys) {

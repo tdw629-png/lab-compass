@@ -406,11 +406,12 @@ Object.assign(BOOK.reading.pmids,LCRev.pmids);
 const LCDB_MORE={};
 async function lcMore(t){
  if(t!==7||!window.LCMCP?.more||LCDB_MORE[t])return;
- const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more/7/'+from);
+ const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more2/7/'+from);
  let cached=null;try{const c=await caches.open(LCDB_CACHE),h=await c.match(key);if(h)cached=await h.json()}catch{}
- const fresh=window.LCMCP.more(t,from).then(async r=>{try{const c=await caches.open(LCDB_CACHE);await c.put(key,new Response(JSON.stringify(r),{headers:{'Content-Type':'application/json'}}))}catch{}return r});
- if(Array.isArray(cached)){fresh.catch(()=>{});LCDB_MORE[t]=cached;return}
- try{LCDB_MORE[t]=await Promise.race([fresh,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),8000))])}catch{LCDB_MORE[t]=[]}
+ const fresh=window.LCMCP.more(t,from).then(async r=>{const v={rows:[...r],skip:r.skip||{}};try{const c=await caches.open(LCDB_CACHE);await c.put(key,new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}}))}catch{}return v});
+ const use=v=>{LCDB_MORE[t]=v.rows||[];for(const [k,d] of Object.entries(v.skip||{}))if(!board.skip[k])board.skip[k]=d};
+ if(cached&&Array.isArray(cached.rows)){fresh.catch(()=>{});use(cached);return}
+ try{use(await Promise.race([fresh,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),8000))]))}catch{LCDB_MORE[t]=[]}
 }
 function lcMergeTable(t,rows){
  const extra=LCRev.append[t];
@@ -770,7 +771,8 @@ function latestDetail(k){
   (summary.length?'<p class="latest-usual"><strong>전형별 원서 접수 시작월</strong><span>'+summary.map(esc).join('</span><span>')+'</span></p>':'')+'</section>'
 }
 
-const num=(rt)=>rt==='labs'?rankKeys.length:groups[rt].reduce((n,t)=>n+META[t].count,0);
+const labCount=()=>{if(!T[7]||!T[11])return rankKeys.length;let c=0;for(const t of [7,11])for(let j=0;j<T[t].length;j++)if(!board.skip[t+'-'+j])c++;return c};
+const num=(rt)=>rt==='labs'?labCount():groups[rt].reduce((n,t)=>n+META[t].count,0);
 function options(arr,value){return arr.map(x=>{const [v,k]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(v)+'" '+(v==value?'selected':'')+'>'+esc(k)+'</option>'}).join('')}
 function doSearch(e){
  e.preventDefault();const q=$('q').value.trim(),rt=$('scope').value;
