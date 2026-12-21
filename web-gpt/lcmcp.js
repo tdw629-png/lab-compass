@@ -342,7 +342,7 @@
     globalThis.cancelLabLLM = () => askCtl?.abort();
     if (typeof globalThis.askNotice === 'function') {
       const orig = globalThis.askNotice;
-      globalThis.askNotice = ai => ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
+      globalThis.askNotice = ai => ai && PUBLIC ? '<strong>AI 답변은 준비 중이에요</strong> · 지금은 근거 찾기로 자료 속 관련 문장을 확인할 수 있어요.' : ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
     }
   });
 
