@@ -185,7 +185,7 @@ const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=Array.fr
 groups.all=Object.values(groups).flat();
 /* 메뉴별 '전체' 자료 구분 */
 groups.lab_all=[...groups.labs,...groups.people,...groups.career];groups.school_all=[...groups.schools,...groups.ust];groups.work_all=[...groups.papers,...groups.patents,...groups.projects];groups.recruit_all=[...groups.notices,...groups.admit,...groups.seasons];
-const TOTALS=['lab_all','school_all','work_all','recruit_all'],isWork=rt=>isWork(rt)||rt==='work_all';
+const TOTALS=['lab_all','school_all','work_all','recruit_all'],isWork=rt=>rt==='papers'||rt==='all'||rt==='work_all';
 const categories={labs:'교수·연구실',people:'연구자 후보',career:'구성원·진로',schools:'대학·캠퍼스',ust:'UST 스쿨',papers:'논문·학회 발표',patents:'특허',projects:'과제·보고서',notices:'연구생 모집',admit:'대학원 모집요강',seasons:'최근 모집 공고',stats:'통계·조사 기준',all:'전체 자료',lab_all:'전체',school_all:'전체',work_all:'전체',recruit_all:'전체'};
 const sections=[['home','홈'],['labs','연구실 찾기','people','career','lab_all'],['schools','대학·UST','ust','school_all'],['papers','연구 성과','patents','projects','work_all'],['notices','모집 일정','admit','seasons','recruit_all'],['study','논문 노트'],['compare','비교·컨택']];
 const choices={labs:'연구실·교수',all:'통합 검색',papers:'논문 검색',byname:'저자명 검색',patents:'특허 검색',projects:'과제·보고서',notices:'모집 공고',admit:'모집요강',schools:'대학 검색',ust:'UST 스쿨',people:'연구자 후보',career:'구성원·진로',seasons:'최근 모집 공고',stats:'통계·기준'};
