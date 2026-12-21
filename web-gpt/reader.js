@@ -5102,7 +5102,7 @@ async function acquire(s,p,d){
    const embedded=el('oa-'+copy.file);
    let blob;
    if(embedded)blob=new Blob([decode64(embedded.textContent)],{type:'application/pdf'});
-   else if(location.protocol!=='file:'){
+   else if(location.protocol!=='file:'&&!window.LCMCP){ // 예전 사이트 서버에만 있던 묶음 원본
     const res=await fetch('original/'+copy.file,{signal,credentials:'same-origin'});
     if(res.ok)blob=await res.blob()
    }
