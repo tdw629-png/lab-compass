@@ -92,10 +92,12 @@
     if (!MORE[t] || !Number.isInteger(from) || from < 0) return [];
     const [tbl, col, dup] = MORE[t];
     const idx = `(case when ${col} ~ '^[0-9]+-[0-9]+$' then split_part(${col},'-',2)::int end)`;
-    const res = await q('more', { t, from }, `select ${idx} as i, raw, ${dup} as d from ${tbl} where ${col} like '${t}-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
+    const res = await q('more', { t, from }, `select i, case when i >= ${from} then raw end as raw, d from (select ${idx} as i, raw, ${dup} as d from ${tbl} where ${col} like '${t}-%') z where i >= ${from} or d is not null order by (i < ${from}), i limit 25000`);
     const out = []; out.skip = {};
     for (const r of res || []) {
-      if (Number(r.i) !== from + out.length) break;
+      // 기존 목록 안에서 같은 교수로 표시된 행: 목록에 붙이지 않고 숨김만
+      if (Number(r.i) < from) { if (r.d) out.skip[t + '-' + r.i] = String(r.d); continue; }
+      if (Number(r.i) !== from + out.length) continue;
       out.push(typeof r.raw === 'string' ? JSON.parse(r.raw) : r.raw);
       if (r.d) out.skip[t + '-' + r.i] = String(r.d); // 이미 있는 교수와 같은 사람: 목록에서 숨기고 기존 연구실로 연결
     }

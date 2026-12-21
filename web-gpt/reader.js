@@ -406,7 +406,7 @@ Object.assign(BOOK.reading.pmids,LCRev.pmids);
 const LCDB_MORE={};
 async function lcMore(t){
  if(![7,12,15].includes(t)||!window.LCMCP?.more||LCDB_MORE[t])return;
- const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more2/'+t+'/'+from);
+ const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more3/'+t+'/'+from);
  let cached=null;try{const c=await caches.open(LCDB_CACHE),h=await c.match(key);if(h)cached=await h.json()}catch{}
  const fresh=window.LCMCP.more(t,from).then(async r=>{const v={rows:[...r],skip:r.skip||{}};try{const c=await caches.open(LCDB_CACHE);await c.put(key,new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}}))}catch{}return v});
  const use=v=>{LCDB_MORE[t]=v.rows||[];for(const [k,d] of Object.entries(v.skip||{}))if(!board.skip[k])board.skip[k]=d};
