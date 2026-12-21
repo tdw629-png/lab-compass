@@ -183,8 +183,11 @@ function pref(k,d){try{return JSON.parse(localStorage.getItem('lc2_'+k))??d}catc
 const state={route:'labs',saved:pref('saved',[]),compare:pref('compare',[]),dark:pref('dark',false),notes:pref('notes',{}),contact:{},contactKey:null,view:pref('view','list')};
 const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=Array.from({length:58},(_,i)=>i+22),groups={labs:[7,11],people:[10],career:[9],schools:[6],ust:[8],papers:[12,13,...big],patents:[15,16],projects:[17,18],notices:[2,3],admit:[5],seasons:[4],stats:[1,14,19,20,21]};
 groups.all=Object.values(groups).flat();
-const categories={labs:'교수·연구실',people:'연구자 후보',career:'구성원·진로',schools:'대학·캠퍼스',ust:'UST 스쿨',papers:'논문·학회 발표',patents:'특허',projects:'과제·보고서',notices:'연구생 모집',admit:'대학원 모집요강',seasons:'최근 모집 공고',stats:'통계·조사 기준',all:'전체 자료'};
-const sections=[['home','홈'],['labs','연구실 찾기','people','career'],['schools','대학·UST','ust'],['papers','연구 성과','patents','projects'],['notices','모집 일정','admit','seasons'],['study','논문 노트'],['compare','비교·컨택']];
+/* 메뉴별 '전체' 자료 구분 */
+groups.lab_all=[...groups.labs,...groups.people,...groups.career];groups.school_all=[...groups.schools,...groups.ust];groups.work_all=[...groups.papers,...groups.patents,...groups.projects];groups.recruit_all=[...groups.notices,...groups.admit,...groups.seasons];
+const TOTALS=['lab_all','school_all','work_all','recruit_all'],isWork=rt=>isWork(rt)||rt==='work_all';
+const categories={labs:'교수·연구실',people:'연구자 후보',career:'구성원·진로',schools:'대학·캠퍼스',ust:'UST 스쿨',papers:'논문·학회 발표',patents:'특허',projects:'과제·보고서',notices:'연구생 모집',admit:'대학원 모집요강',seasons:'최근 모집 공고',stats:'통계·조사 기준',all:'전체 자료',lab_all:'전체',school_all:'전체',work_all:'전체',recruit_all:'전체'};
+const sections=[['home','홈'],['labs','연구실 찾기','people','career','lab_all'],['schools','대학·UST','ust','school_all'],['papers','연구 성과','patents','projects','work_all'],['notices','모집 일정','admit','seasons','recruit_all'],['study','논문 노트'],['compare','비교·컨택']];
 const choices={labs:'연구실·교수',all:'통합 검색',papers:'논문 검색',byname:'저자명 검색',patents:'특허 검색',projects:'과제·보고서',notices:'모집 공고',admit:'모집요강',schools:'대학 검색',ust:'UST 스쿨',people:'연구자 후보',career:'구성원·진로',seasons:'최근 모집 공고',stats:'통계·기준'};
 const ky=(t,j)=>+t*100000+j,keyOf=x=>Math.floor(x/100000)+'-'+x%100000, getRow=k=>{const [t,j]=k.split('-');return T[t]?.[j]||mem[k]},source=t=>t>=22?(t>=32&&t<=37||t>=72?'OpenAlex':'PubMed'):META[t].name;
 let lib,worker,rpcN=0,uid=0,rpc={},active={},last='',hits=[],pageToken=0,jobBusy=false,toastTimer,stack=[],viewSerial=0,regionMap={},schools=[],idxMap={};
@@ -775,10 +778,10 @@ function doSearch(e){
  if(rt===state.route)filters({q,...(rt==='papers'&&active.field==='author'?{field:''}:{})});else go(rt,q)
 }
 function searchBar(){
- const r=state.route==='home'?'labs':state.route,large=false,name=r==='labs'?'연구실 찾기':categories[r],other=['papers','patents','projects'].includes(r)?'연구 성과':['admit','notices','seasons'].includes(r)?'모집 일정':['schools','ust'].includes(r)?'대학·UST':name;
+ const r=state.route==='home'?'labs':state.route,large=false,name=r==='labs'?'연구실 찾기':categories[r],other=['papers','patents','projects','work_all'].includes(r)?'연구 성과':['admit','notices','seasons','recruit_all'].includes(r)?'모집 일정':['schools','ust','school_all'].includes(r)?'대학·UST':r==='lab_all'?'연구실 찾기':name;
  const suggestions=['문예창작','심리학','교육','디자인','인공지능'];
- const prompt=({labs:'대학, 교수, 전공 또는 연구 주제',papers:'논문 제목, 한글 저자명, DOI, PMID',patents:'발명 명칭, 발명자, 출원·공개·등록번호',notices:'연구실, 교수, 모집 공고',admit:'학교, 전형, 과정',schools:'학교명, 지역, 캠퍼스',projects:'과제명, 연구 기관, 교수명'})[r]||'검색어를 입력하세요';
- const form=`<form class="qbar" role="search" onsubmit="doSearch(event)"><select id="scope" aria-label="검색 범위">${options(Object.entries(choices),r==='papers'&&active.field==='author'?'byname':r)}</select><input type="search" id="q" name="q" aria-label="검색어" autocomplete="off" value="${esc(active.q)}" placeholder="${window.innerWidth<=900?'검색어 입력':prompt}"><button type="submit" class="btn primary" aria-label="검색">${ico('search',22)}<span>검색</span></button></form>`;
+ const prompt=({labs:'대학, 교수, 전공 또는 연구 주제',papers:'논문 제목, 한글 저자명, DOI, PMID',patents:'발명 명칭, 발명자, 출원·공개·등록번호',notices:'연구실, 교수, 모집 공고',admit:'학교, 전형, 과정',schools:'학교명, 지역, 캠퍼스',projects:'과제명, 연구 기관, 교수명',lab_all:'대학, 교수, 전공 또는 연구 주제',school_all:'학교명, 지역, UST 스쿨',work_all:'논문·특허·과제 제목, 저자, 번호',recruit_all:'연구실, 학교, 모집 공고'})[r]||'검색어를 입력하세요';
+ const form=`<form class="qbar" role="search" onsubmit="doSearch(event)"><select id="scope" aria-label="검색 범위">${options(Object.entries(TOTALS.includes(r)?{[r]:'전체 자료',...choices}:choices),r==='papers'&&active.field==='author'?'byname':r)}</select><input type="search" id="q" name="q" aria-label="검색어" autocomplete="off" value="${esc(active.q)}" placeholder="${window.innerWidth<=900?'검색어 입력':prompt}"><button type="submit" class="btn primary" aria-label="검색">${ico('search',22)}<span>검색</span></button></form>`;
  if(state.route==='home')return form;return large?`<section class="hero"><div class="illustration" aria-hidden="true">${ART}</div><div class="intro"><h1>전국 연구실 찾기</h1>${form}<div class="examples"><span>추천 검색어</span>${suggestions.map(q=>'<button onclick="go(\'labs\',this.textContent)">'+q+'</button>').join('')}</div></div></section>`:`<section class="subhead"><h1>${other}</h1>${form}</section>`
 }
 
@@ -792,11 +795,11 @@ function family(rt){
 }
 function sidebar(){
  let r=state.route,opts='',fam=family(r),a=active;
- const dataTabs=(fam.length>1?fam:r==='all'?['all',...Object.keys(categories).filter(k=>k!=='all')]:[]).map(k=>`<button aria-pressed="${r===k}" class="sectionopt ${r===k?'active':''}" onclick="go('${k}',$('q').value)"><span>${categories[k]}</span><small>${fmt(num(k))}</small></button>`).join('');
- const selectSchool=()=>sel('대학·기관','school',[...new Set([...(a.school?[a.school]:[]),...(r==='papers'||r==='all'?schools:groups[r].flatMap(t=>(T[t]||[]).map(rr=>schoolOf(t,rr))).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')))])],'전체 대학·기관');
+ const dataTabs=(fam.length>1?[...fam.filter(k=>TOTALS.includes(k)),...fam.filter(k=>!TOTALS.includes(k))]:r==='all'?['all',...Object.keys(categories).filter(k=>k!=='all'&&!TOTALS.includes(k))]:[]).map(k=>`<button aria-pressed="${r===k}" class="sectionopt ${r===k?'active':''}" onclick="go('${k}',$('q').value)"><span>${categories[k]}</span><small>${fmt(num(k))}</small></button>`).join('');
+ const selectSchool=()=>sel('대학·기관','school',[...new Set([...(a.school?[a.school]:[]),...(isWork(r)?schools:groups[r].flatMap(t=>(T[t]||[]).map(rr=>schoolOf(t,rr))).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')))])],'전체 대학·기관');
  if(dataTabs)opts+=band(r==='all'?'자료별 검색':'자료 구분',dataTabs);
- if(['labs','people','schools','seasons','career','admit','notices','papers','all','projects','patents'].includes(r)){
-  opts+='<div class="band">'+(['labs','people','schools'].includes(r)?sel('지역','region',[...new Set(T[6].map(r=>r[2]))].sort(),'전체 지역'):'')+(['schools'].includes(r)?sel('대학 구분','campus',[...new Set(T[6].map(r=>r[3]))]):['projects','patents'].includes(r)?sel('대학·기관','school',schools,'전체 대학·기관'):selectSchool())+'</div>';
+ if(['labs','people','schools','seasons','career','admit','notices','papers','all','projects','patents',...TOTALS].includes(r)){
+  opts+='<div class="band">'+(['labs','people','schools','lab_all','school_all'].includes(r)?sel('지역','region',[...new Set(T[6].map(r=>r[2]))].sort(),'전체 지역'):'')+(['schools'].includes(r)?sel('대학 구분','campus',[...new Set(T[6].map(r=>r[3]))]):['projects','patents'].includes(r)?sel('대학·기관','school',schools,'전체 대학·기관'):selectSchool())+'</div>';
  }
  if(['papers','patents','projects','admit','notices','all'].includes(r))opts+=band('파일',check('원본 파일 확인','original'));
  if(r==='labs')opts+=band('연구실 정보',check('이번에 추가한 자료','added')+check('명예·재직 확인 필요 제외','nohistory')+check('순위 산정 대상만','rated')+check('연구실명 공개','named')+check('이메일 공개','email')+check('모집 공고 연결','notice')+check('연구 성과 연결','flag'));
@@ -807,7 +810,7 @@ function sidebar(){
  if(r==='projects')opts+=band('자료 유형',sel('','kind',['과제','보고서','연구주제'],'모든 유형')+check('기간 내·종료 예정','status'));
  if(r==='patents')opts+=band('진행 단계',sel('','status',Object.entries(Patents.types),'모든 단계'))+band('특허 구분',sel('','kind',[['15','교수별 특허'],['16','출원인·기관별'],['candidate','동명이인 확인 필요']],'전체 기록'));
  if(r==='papers')opts+=band('논문 검색',sel('자료원','paper',[['12','교수별 논문·발표'],['pm','PubMed 전체'],['recent','PubMed · 최근'],['old','PubMed · 과거'],['oa','OpenAlex']])+sel('검색 항목','field',[['title','제목'],['author','저자·공동저자'],['journal','학술지'],['doi','DOI']]));
- if(['papers','patents','projects'].includes(r)){
+ if(['papers','patents','projects','work_all'].includes(r)){
   const ys=Array.from({length:42},(_,j)=>2026-j);if(r==='papers')ys.unshift(2027),ys.push(1975,1970);
   opts+=band('연도 범위','<div class="years">'+sel('','from',ys,'시작')+'<span>–</span>'+sel('','to',ys,'종료')+'</div><div class="row yrBtns"><button onclick="filters({from:1985,to:2026})">1985~2026</button><button onclick="filters({from:2022,to:2026})">최근 5년</button></div>')
  }
@@ -895,7 +898,7 @@ async function runSearch(id){
   jobBusy=true;$('progress').innerHTML='<span class="spinner"></span> 선택한 자료를 불러오는 중…';
   let found=[];
   await Promise.all(small.map(fetchTable));
-  if(rt==='papers'||rt==='all')await OriginalFiles.refresh();
+  if(isWork(rt))await OriginalFiles.refresh();
   if(id!==uid)return;
   for(const t of small)filterSmall(t,found,q,a);
   if(large.length){
@@ -909,10 +912,10 @@ async function runSearch(id){
    await lcSearchCross(found,large,a,terms);if(id!==uid)return;
   }
   if(id!==uid)return;
-  if(rt==='papers'||rt==='all')found=divideResults(found,a,q);
-  if(window.LCOA&&(rt==='papers'||rt==='all')){if(a.original||LCOA.ready()){await LCOA.load().catch(()=>{});if(id!==uid)return}else LCOA.load().then(()=>{if(id===uid&&!jobBusy)renderResults()}).catch(()=>{})}
+  if(isWork(rt))found=divideResults(found,a,q);
+  if(window.LCOA&&(isWork(rt))){if(a.original||LCOA.ready()){await LCOA.load().catch(()=>{});if(id!==uid)return}else LCOA.load().then(()=>{if(id===uid&&!jobBusy)renderResults()}).catch(()=>{})}
   if(a.original)found=found.filter(v=>OriginalFiles.keys(keyOf(v%1e7)).length||(window.LCOA&&LCOA.has(v)));
-  if((a.group||a.major)&&['papers','patents','projects'].includes(rt)&&window.LCFIELD){try{found=await LCFIELD.filter(found,a)}catch(e){console.warn('분야 색인',e)}if(id!==uid)return}
+  if((a.group||a.major)&&['papers','patents','projects','work_all'].includes(rt)&&window.LCFIELD){try{found=await LCFIELD.filter(found,a)}catch(e){console.warn('분야 색인',e)}if(id!==uid)return}
   hits=rank(found);last=code;jobBusy=false;$('progress').innerHTML='';renderResults()
  }catch(e){if(id===uid){jobBusy=false;failure(e)}}
 }
@@ -982,12 +985,12 @@ async function renderResults(){
  const sort=rt==='seasons'?[['latest','최근 마감일순']]:isLab?[...(rt==='labs'?[['match','관련도순']]:[]),['name','이름순'],['school','학교순'],['papers','연결 논문순']]:['patents','papers','projects','admit'].includes(rt)?[['old','과거순']]:[];
  const grid=isLab&&state.view==='grid',head=`<div class="resulthead ${isLab?'labhead':''}"><h2>${categories[rt]} <span class="total">${fmt(n)}<small>건</small></span></h2><div class="sorting">${sort.length?sel('','sort',sort,rt==='seasons'?'접수 상태순':rt==='labs'?'연구 실적순':isLab?(a.q?'관련도순':'기본순'):rt==='admit'?'자료순':'최신순'):''}${isLab?`<div class="toggle" role="group" aria-label="보기 방식"><button title="카드 보기" aria-label="카드 보기" aria-pressed="${grid}" class="${grid?'on':''}" onclick="viewMode('grid')">${ico('layout-grid',18)}</button><button title="목록 보기" aria-label="목록 보기" aria-pressed="${!grid}" class="${grid?'':'on'}" onclick="viewMode('list')">${ico('list',19)}</button></div>`:''}</div></div>`;
  let sub=rt==='papers'&&paperDivision?.merged?'':a.sheet?META[a.sheet].scope:hints[rt];
- const lead=head+(rt==='patents'?Patents.summary():'')+(rt==='labs'?rankBrowse():rt==='papers'||rt==='all'?paperSearchInfo():'')+(window.LCFIELD&&['papers','patents','projects'].includes(rt)?LCFIELD.line():'')+(sub?'<p class="hint">'+esc(sub)+'</p>':'')+(a.school||a.region||a.sheet||a.q?`<div class="applied row">${['school','region','sheet','q'].filter(k=>a[k]).map(k=>`<button onclick="filters({${k}:''})">${esc(k==='sheet'?META[a[k]].name:a[k])}${ico('x',13)}</button>`).join('')}${a.q&&rt!=='all'?'<button onclick="go(\'all\',active.q)">전체 자료에서 검색</button>':''}</div>`:'');
+ const lead=head+(rt==='patents'?Patents.summary():'')+(rt==='labs'?rankBrowse():isWork(rt)?paperSearchInfo():'')+(window.LCFIELD&&['papers','patents','projects','work_all'].includes(rt)?LCFIELD.line():'')+(sub?'<p class="hint">'+esc(sub)+'</p>':'')+(a.school||a.region||a.sheet||a.q?`<div class="applied row">${['school','region','sheet','q'].filter(k=>a[k]).map(k=>`<button onclick="filters({${k}:''})">${esc(k==='sheet'?META[a[k]].name:a[k])}${ico('x',13)}</button>`).join('')}${a.q&&rt!=='all'?'<button onclick="go(\'all\',active.q)">전체 자료에서 검색</button>':''}</div>`:'');
  $('results').innerHTML=lead+'<div class="start">검색 결과를 여는 중…</div>';
  try{
   await fetchKeys(keys);if(ticket!==pageToken)return;
   $('results').innerHTML=lead+(n?`<div class="${isLab?'labs '+(grid?'':'listmode'):'records'}">${keys.map(k=>isLab?labCard(k):record(k)).join('')}</div>${pager(p,pages)}`:`<div class="panel empty">${ico('search',30)}<h3>일치하는 자료가 없어요.</h3><p>학교명이나 검색어를 줄이거나 필터를 바꿔 보세요.</p><button class="btn" onclick="go('${rt}')">검색 초기화</button></div>`)
- if(rt==='papers'||rt==='all')hydrateTiles($('results'))
+ if(isWork(rt))hydrateTiles($('results'))
  }catch(e){if(ticket===pageToken)failure(e)}
 }
 
