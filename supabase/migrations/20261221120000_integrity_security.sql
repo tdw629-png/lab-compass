@@ -1,0 +1,12 @@
+-- 랩나침반 DB 구조·보안 정리 (2026-12-21) — 운영 반영 대기: Supabase 승인 필요
+-- A. 연결·형식 (기존 데이터 삭제 없음, 열 추가 후 채움)
+--  lab_items: paper_id/patent_key/project_key/notice_key/linked_lab_key(외래키) + research_key(압축 표, 형식 검사)
+--  labs.duplicate_of → labs(key) 외래키, 자기 자신 금지
+--  labs/notices.school_key → schools(key) 외래키 (이름이 같은 본교 우선), 트리거로 자동 채움
+--  professors.lab_key → labs(key) (같은 학교·같은 이름이 1명일 때만)
+--  notices.deadline_at date (문자 마감일에서 날짜만 추출), 트리거로 자동 채움
+-- B. 보안
+--  ai_results 기본키에 model, prompt_version 추가 (덮어쓰기 대신 버전별 보관)
+--  anon·authenticated의 표 직접 권한 회수(쓰기·TRUNCATE 포함). 공개 사이트는 lc_api(정해진 조회만)로만 읽음
+--  ai_usage 표: AI 함수 호출 기록 → IP당 시간 20회, 하루 전체 300회 제한
+-- 실제 SQL은 대화 기록의 마이그레이션과 같음. 운영 반영 후 이 파일을 갱신.
