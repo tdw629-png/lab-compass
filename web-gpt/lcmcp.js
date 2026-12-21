@@ -76,14 +76,16 @@
   /* 기존 목록 뒤에 새로 추가된 연구실(7-기준수 이후). 번호가 이어지는 행만 돌려줌 */
   async function more(t, from) {
     t = Number(t); from = Number(from);
-    if (t !== 7 || !Number.isInteger(from) || from < 0) return [];
-    const idx = `(case when key ~ '^[0-9]+-[0-9]+$' then split_part(key,'-',2)::int end)`;
-    const res = await sql(`select ${idx} as i, raw, duplicate_of as d from labs where key like '7-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
+    const MORE = { 7: ['labs', 'key', 'duplicate_of'], 12: ['papers', 'paper_id', 'null'], 15: ['patents', 'row_key', 'null'] };
+    if (!MORE[t] || !Number.isInteger(from) || from < 0) return [];
+    const [tbl, col, dup] = MORE[t];
+    const idx = `(case when ${col} ~ '^[0-9]+-[0-9]+$' then split_part(${col},'-',2)::int end)`;
+    const res = await sql(`select ${idx} as i, raw, ${dup} as d from ${tbl} where ${col} like '${t}-%' and ${idx} >= ${from} order by ${idx} limit 20000`);
     const out = []; out.skip = {};
     for (const r of res || []) {
       if (Number(r.i) !== from + out.length) break;
       out.push(typeof r.raw === 'string' ? JSON.parse(r.raw) : r.raw);
-      if (r.d) out.skip['7-' + r.i] = String(r.d); // 이미 있는 교수와 같은 사람: 목록에서 숨기고 기존 연구실로 연결
+      if (r.d) out.skip[t + '-' + r.i] = String(r.d); // 이미 있는 교수와 같은 사람: 목록에서 숨기고 기존 연구실로 연결
     }
     return out;
   }

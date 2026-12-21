@@ -251,7 +251,7 @@ async function fetchTable(t){
   let obj=JSON.parse(new TextDecoder().decode(a));
   if(t===0){const inBase=Object.keys(obj).map(Number).filter(k=>DB_TABLES.has(k)&&Array.isArray(obj[k]));
    const fromDb=await Promise.all(inBase.map(dbRows));inBase.forEach((k,i)=>{if(fromDb[i])obj[k]=fromDb[i]});}
-  if(t===0&&Array.isArray(obj[7]))await lcMore(7);else if(t===7)await lcMore(7);
+  if(t===0){for(const x of [7,12,15])if(Array.isArray(obj[x]))await lcMore(x)}else if([7,12,15].includes(t))await lcMore(t);
   if(t===0){for(const k of Object.keys(obj))if(Array.isArray(obj[k]))lcMergeTable(+k,obj[k]);Object.assign(T,obj)}else{if(Array.isArray(obj))lcMergeTable(t,obj);T[t]=obj}return obj
  })().catch(e=>{delete pending[t];throw e});
  return pending[t]
@@ -405,8 +405,8 @@ Object.assign(BOOK.reading.pmids,LCRev.pmids);
 /* DB에 새로 추가된 연구실(ChatGPT 수집분)을 기존 목록 뒤에 붙임. 저장본을 바로 쓰고 뒤에서 갱신 */
 const LCDB_MORE={};
 async function lcMore(t){
- if(t!==7||!window.LCMCP?.more||LCDB_MORE[t])return;
- const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more2/7/'+from);
+ if(![7,12,15].includes(t)||!window.LCMCP?.more||LCDB_MORE[t])return;
+ const from=lcBaseCount[t]+((LCRev.append[t]||[]).length),key=new Request(location.origin+'/__lcdb/more2/'+t+'/'+from);
  let cached=null;try{const c=await caches.open(LCDB_CACHE),h=await c.match(key);if(h)cached=await h.json()}catch{}
  const fresh=window.LCMCP.more(t,from).then(async r=>{const v={rows:[...r],skip:r.skip||{}};try{const c=await caches.open(LCDB_CACHE);await c.put(key,new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}}))}catch{}return v});
  const use=v=>{LCDB_MORE[t]=v.rows||[];for(const [k,d] of Object.entries(v.skip||{}))if(!board.skip[k])board.skip[k]=d};
