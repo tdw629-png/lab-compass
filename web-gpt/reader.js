@@ -630,6 +630,27 @@ function paperNames(k,r){
  if(id)return (BOOK.authors[r[6]]||al)+(BOOK.authors[r[6]]?.includes(staff)?'':' | '+staff);
  return [board.hidden[k]?'':staff,board.proof[k],al].filter(Boolean).join(' | ')
 }
+/* 교수별 공개 실적(12·13번 표)과 PubMed·OpenAlex 표에 같은 논문이 함께 있으면 하나만 보여 줌.
+   DOI·PMID·연도+제목이 같으면 같은 논문으로 보고, 저자·저널 정보가 더 많은 PubMed·OpenAlex 쪽을 남김 */
+async function lcDedupePapers(found){
+ const kOf=v=>keyOf(v%1e7),tOf=v=>+kOf(v).split('-')[0];
+ if(!found.some(v=>{const t=tOf(v);return t===12||t===13})||found.length>6000)return found;
+ const large=found.filter(v=>tOf(v)>=22).map(kOf);
+ if(large.length)try{await fetchKeys(large)}catch{return found}
+ const seen=new Map(),out=[];
+ for(const v of found){
+  const k=kOf(v),t=tOf(v);
+  if(!(t===12||t===13||t>=22)){out.push(v);continue}
+  let p;try{p=pData(k)}catch{p=null}
+  if(!p){out.push(v);continue}
+  const title=simple(p.title||''),doi=String(p.doi||'').toLowerCase(),codes=[doi&&'d'+doi,p.pmid&&'p'+p.pmid,title.length>=22&&p.year&&'t'+p.year+'-'+title].filter(Boolean);
+  const hit=codes.map(c=>seen.get(c)).find(x=>x&&!(doi&&x.doi&&x.doi!==doi));
+  if(!hit){const x={i:out.length,t,doi};out.push(v);for(const c of codes)seen.set(c,x);continue}
+  if(hit.t<22&&t>=22){out[hit.i]=v;hit.t=t;hit.doi ||= doi}
+  for(const c of codes)if(!seen.has(c))seen.set(c,hit);
+ }
+ return out
+}
 function divideResults(results,a,q){
  paperDivision=null;
  if(!q||a.field&&a.field!=='author'||!koreanAuthor(q))return results;
@@ -915,6 +936,7 @@ async function runSearch(id){
   }
   if(id!==uid)return;
   if(isWork(rt))found=divideResults(found,a,q);
+  if(isWork(rt)&&!paperDivision){found=await lcDedupePapers(found);if(id!==uid)return}
   if(window.LCOA&&(isWork(rt))){if(a.original||LCOA.ready()){await LCOA.load().catch(()=>{});if(id!==uid)return}else LCOA.load().then(()=>{if(id===uid&&!jobBusy)renderResults()}).catch(()=>{})}
   if(a.original)found=found.filter(v=>OriginalFiles.keys(keyOf(v%1e7)).length||(window.LCOA&&LCOA.has(v)));
   if((a.group||a.major)&&['papers','patents','projects','work_all'].includes(rt)&&window.LCFIELD){try{found=await LCFIELD.filter(found,a)}catch(e){console.warn('분야 색인',e)}if(id!==uid)return}
@@ -4862,7 +4884,7 @@ const OriginalFiles=(()=>{
  }
  let updating,updated=0;
  function refresh(){
-  if(!hosted()||Date.now()-updated<300000)return Promise.resolve();
+  if(!hosted()||window.LCMCP||Date.now()-updated<300000)return Promise.resolve(); // 예전 사이트 서버 전용 기능(아티팩트·공개 사이트에는 없음)
   return updating||=(async()=>{
    const r=await fetch('api/new-originals',{credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(6000),cache:'no-store'});
    if(!r.ok)return;
