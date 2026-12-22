@@ -61,6 +61,8 @@
 
 ## 8. 기술 스택
 
-- 프론트엔드: Lovable (React + Vite + TypeScript)
+- 프론트엔드: HTML·JavaScript 정적 사이트 (GPT로 제작), GitHub Pages 배포 — https://labcompass-kr.github.io
+- 백엔드: Supabase (PostgreSQL, Edge Functions)
 - 데이터: Crossref, Semantic Scholar API
-- AI: 요약·번역·질의응답 (근거 인용 포함)
+- AI: Google Gemini API. 논문 3줄 요약과 초록에 근거한 질문·답변 (서버 함수 `ai-read`에서만 호출)
+- API 문서: [명세](docs/api-spec.md) · [테스트 기록](docs/api-test.md)

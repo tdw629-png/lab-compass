@@ -305,6 +305,36 @@
   /* ---- AI 답변 ----
      원래 사이트는 370MB 모델(Qwen)을 내려받아 기기에서 답하지만, 아티팩트에서는 외부 다운로드가 막혀 있어
      보는 사람의 Claude(sample 기능)가 같은 근거 문장만 보고 답하게 바꿉니다. 근거 검증 절차(숫자 대조)는 사이트 코드 그대로. */
+  /* 공개 사이트: 논문 제목·초록·질문을 서버 함수 ai-read로 보내 Gemini가 답함. 키는 서버에만 있음 */
+  const mask = t => String(t || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[이메일]')
+    .replace(/(^|\D)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g, '$1[주민등록번호]')
+    .replace(/(^|\D)(?:\+82[-\s]?|0)(?:1\d|2|[3-6]\d|70)[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, '$1[전화번호]');
+  async function askServer(p, question, signal) {
+    const c = window.LC_SUPABASE;
+    if (!c?.url || !c?.key) throw Error('AI 연결 설정이 없어요. 근거 찾기를 이용해 주세요.');
+    if (!p.abstract) throw Error('이 논문은 공개 초록이 없어 AI가 읽을 수 없어요. 초록을 직접 입력하거나 원문을 확인해 주세요.');
+    const summary = /^3줄 요약/.test(question.trim()), ctl = new AbortController(), stop = () => ctl.abort();
+    const timer = setTimeout(stop, 45000);
+    if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
+    let r, d;
+    try {
+      const send = () => fetch(c.url + '/functions/v1/ai-read', {
+        method: 'POST', signal: ctl.signal,
+        headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paperId: p.k, kind: summary ? 'summary' : 'ask', question: summary ? undefined : mask(question), title: p.title, abstract: String(p.abstract).slice(0, 6000) })
+      });
+      r = await send(); d = await r.json().catch(() => null);
+      // Gemini가 잠시 붐비면(5xx) 4초 뒤 한 번만 더 요청
+      if (r.status === 502 && d?.upstream_status >= 500) { await new Promise(ok => setTimeout(ok, 4000)); r = await send(); d = await r.json().catch(() => null); }
+    } catch {
+      if (signal?.aborted) throw Error('중지했어요.');
+      throw Error(ctl.signal.aborted ? 'AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+    if (!r.ok || !d?.ok) throw Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (summary) return { answer: ['연구 내용: ' + d.content.what, '방법: ' + d.content.how, '결과: ' + d.content.found].join('\n'), evidence: [], found: true };
+    return { answer: d.answer, evidence: d.evidence || [], found: d.found };
+  }
+  if (PUBLIC) window.LCAI = { ask: askServer };
   let askCtl = null, sampleP;
   const sampleFn = () => sampleP ??= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
   async function askClaude(messages, onProgress, onToken) {
@@ -344,7 +374,7 @@
     globalThis.cancelLabLLM = () => askCtl?.abort();
     if (typeof globalThis.askNotice === 'function') {
       const orig = globalThis.askNotice;
-      globalThis.askNotice = ai => ai && PUBLIC ? '<strong>AI 답변은 준비 중이에요</strong> · 지금은 근거 찾기로 자료 속 관련 문장을 확인할 수 있어요.' : ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
+      globalThis.askNotice = ai => ai && PUBLIC && isPaper(stack.at(-1)?.k || '') ? '<strong>Gemini가 초록을 읽고 답해요</strong> · 논문 제목·초록과 질문을 Google에 보냅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.' : ai && PUBLIC ? '<strong>이 자료의 AI 답변은 준비 중이에요</strong> · 지금은 근거 찾기로 자료 속 관련 문장을 확인할 수 있어요.' : ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
     }
   });
 
