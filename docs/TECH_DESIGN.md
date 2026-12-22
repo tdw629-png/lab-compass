@@ -13,7 +13,7 @@
 | DB | Supabase PostgreSQL (서울 `ap-northeast-2`), 프로젝트 URL `https://fhlxrvdcauwvvumgcokp.supabase.co` |
 | 서버 함수 | Supabase Edge Functions: `ai-read`(논문 AI), `original-fetch`(공개 원문). `s2-proxy`, `crossref-proxy`는 만들어 두었지만 공개 사이트에서는 쓰지 않음 |
 | AI | Google Gemini (`gemini-3.5-flash-lite`, 예비 `gemini-3.5-flash`(`GEMINI_BACKUP_MODEL`), Edge Function에서만 호출) |
-| 인증 | 없음 (회원가입·로그인 미사용). 개인 저장은 브라우저 localStorage |
+| 인증 | 없음 (로그인 없이 운영하기로 결정). 저장한 연구실·메모·AI 대화는 브라우저 localStorage |
 | 데이터 | 교수·연구실 25,378곳(중복을 숨기고 23,627곳 표시), 논문 37,096건, 특허 15,349건, 과제·보고서 7,614건, 모집공고 295건, 학교 456곳, 교수↔자료 연결 45,712건 (2026-12-22) |
 
 ## 2. 시스템 구조
