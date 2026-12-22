@@ -5516,8 +5516,15 @@ async function ask(){
  const s=session,docs=docsFor(s),rows=thread(s),q=el('nbQuestion').value.trim(),mode=modeOf(s),gem=mode==='gem',srv=mode==='srv',paper=srv?srvPaper():null;
  if(s.op)return;
  if(gem&&!FreeGem.connected())return settings();
- if(s.loading&&!s.omit.has(s.base?.key))return set('nbError','원문을 확인한 뒤 질문해 주세요.');
  if(!q){set('nbError','질문을 입력해 주세요.');el('nbQuestion').focus();return}
+ if(s.loading&&!s.omit.has(s.base?.key)){
+  if(s.waiting)return;
+  s.waiting=true;draft=q;
+  for(let i=0;i<60&&s.loading&&live(s);i++){set('nbError','논문을 불러오는 중이에요. 끝나면 바로 답할게요.');await new Promise(r=>setTimeout(r,300))}
+  s.waiting=false;if(!live(s)||!el('nbQuestion'))return;
+  if(s.loading)return set('nbError','논문을 불러오는 데 오래 걸려요. 잠시 뒤 다시 질문해 주세요.');
+  set('nbError','');el('nbQuestion').value=q;return ask()
+ }
  if(!srv&&!docs.length)return set('nbError','읽을 자료를 먼저 선택해 주세요.');
  if(gem&&docs.some(x=>x.upload)&&!confirm('공개된 자료에 대해서만 사용하세요. 선택한 파일의 관련 발췌와 질문을 Google에 전송할까요?'))return;
  const ctrl=s.op=new AbortController();
