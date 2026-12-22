@@ -3004,12 +3004,15 @@ if (!WebAssembly.Suspending) {
 
 const askModes=new Map(),askDrafts=new Map();
 let activeAsk=null;
-/* 공개 사이트에서 논문이 아닌 자료는 서버 AI가 없으므로 근거 찾기만 씀 */
-const findOnly=k=>!!window.LCAI&&!isPaper(k),askModeOf=k=>findOnly(k)?'find':askModes.get(k)||'ai';
+/* 공개 사이트의 서버 AI는 논문과 연구실만 읽음. 공고 등 나머지는 근거 찾기만 씀 */
+const findOnly=k=>!!window.LCAI&&!isPaper(k)&&!profile(k),askModeOf=k=>findOnly(k)?'find':askModes.get(k)||'ai';
+/* 인용·저널·저자·연락처·순위처럼 값이 정해진 질문은 AI 대신 저장된 기록으로 답함 */
+const exactAsk=(k,q)=>isPaper(k)?['citation','journal','author','doi','similar'].includes(questionType(q))&&!/설명|이유|왜|방법|결과/.test(q):/연락처|이메일|메일 ?주소|전화|순위|랭킹|몇 ?위|논문 ?목록|피인용|인용 ?수|저널|학술지/.test(q);
+const paperFacts=p=>({label:'서지 정보',text:['발행연도 '+(p.year||'미확인'),'학술지 '+(p.jr||'미확인'),p.cite?'피인용 수 '+p.cite.count+'회('+p.cite.source+', '+p.cite.day+')':''].filter(Boolean).join(', '),key:p.k,page:0,title:'서지 정보'});
 function askPanel(k){
  if(activeAsk&&activeAsk.k!==k)stopAsk();
  const p=profile(k),t=Number(k.split('-')[0]),ai=askModeOf(k)==='ai';
- const qs=isPaper(k)?[...(window.LCAI?['3줄 요약해 줘','초록 번역해 줘','먼저 알아둘 개념은?','전문 용어 설명해 줘']:[]),'핵심 결과는?','인용 수와 저널 등급은?','비슷한 논문은?']:p?['연구 주제는?','논문 목록은?','분야별 순위는?','연락처는?']:[2,3,4,5].includes(t)?['마감은 언제야?','지원 방법은?','핵심 내용 요약']:['핵심 내용 요약','관련 기관은?'];
+ const qs=isPaper(k)?[...(window.LCAI?['3줄 요약해 줘','초록 번역해 줘','먼저 알아둘 개념은?','전문 용어 설명해 줘']:[]),'핵심 결과는?','인용 수와 저널 등급은?','비슷한 논문은?']:p?[...(window.LCAI?['최근에는 무엇을 연구해?','들어가려면 무엇을 공부해야 해?']:[]),'연구 주제는?','논문 목록은?','분야별 순위는?','연락처는?']:[2,3,4,5].includes(t)?['마감은 언제야?','지원 방법은?','핵심 내용 요약']:['핵심 내용 요약','관련 기관은?'];
  return `<section class="ask" id="askArea"><div class="askhead">${ico('message-circle',21)}<strong>자료에 질문하기</strong><button type="button" onclick="wipeChat()">대화 지우기</button></div>
  <div class="askModes" role="group" aria-label="답변 방식"${findOnly(k)?' hidden':''}><button type="button" id="modeAI" aria-pressed="${ai}" onclick="changeAskMode('ai')">AI 답변</button><button type="button" id="modeFind" aria-pressed="${!ai}" onclick="changeAskMode('find')">근거 찾기</button></div>
  <p id="askNotice" class="askInfo">${askNotice(ai)}</p>
@@ -3032,11 +3035,11 @@ function changeAskMode(mode){
 function fillAsk(q){const e=$('inputAsk');e.value=q;askDrafts.set(stack.at(-1).k,q);e.focus()}
 function chatRows(k){
  return (chats.get(k)||[]).map(a=>{
-  const {q,answer,why,evidence,progress,working,mode,ref,stopped,error}=a;
+  const {q,answer,general,why,evidence,progress,working,mode,ref,stopped,error}=a;
   const label=mode==='find'?'근거 찾기':error||stopped?'AI 실행 상태':'AI 답변';
   const cite=ref&&/^\d+-\d+$/.test(ref)?' <button type="button" class="askRef" onclick="openRow(\''+ref+'\')">근거 자료 열기</button>':'';
   const info=evidence?'<div class="askSource"><b>확인한 근거</b><div>'+esc(evidence)+'</div><small>'+esc(why)+cite+'</small></div>':'';
-  const body=answer?'<div class="genText">'+esc(answer)+'</div>':'';
+  const body=(answer?'<div class="genText">'+esc(answer)+'</div>':'')+(general?'<div class="genText"><b>자료 밖 일반 설명</b> <small>AI의 배경지식이라 근거 문장이 없어요</small>\n'+esc(general)+'</div>':'');
   return '<div class="me">'+esc(q)+'</div><div class="reply"><b>'+label+'</b>'+body+
     (working?'<div class="askStatus">'+esc(progress)+'</div>':'')+
     (error?'<div class="genError">'+esc(error)+'</div><button type="button" class="askRef" onclick="retryAsk(this)">질문 다시 입력</button>':'')+
@@ -3107,15 +3110,26 @@ async function askNow(query){
   if(activeAsk!==a)return;
   a.why=why;a.ref=ref;
   if(mode==='find'){a.answer=answer;return}
+  if(window.LCAI&&exactAsk(k,q)){a.answer=answer;a.mode='find';return}
+  const past=rows.filter(x=>x.answer&&!x.error&&!x.stopped).slice(-2).map(x=>({q:x.q,a:x.answer}));
+  if(window.LCAI&&profile(k)){
+   a.evidence='';a.why='';a.ref=null;a.progress='AI가 연구실의 공개 자료를 읽고 있어요.';updateChat(k);
+   const ctl=a.ctl=new AbortController();let out;
+   try{out=await window.LCAI.askLab(k,q,ctl.signal,past)}
+   catch(e){if(activeAsk!==a)return;a.answer=answer;a.why=why;a.mode='find';a.error='AI가 답하지 못해 저장된 자료에서 찾은 내용을 보여 드려요. '+(e?.message||'');return}
+   if(activeAsk!==a)return;
+   a.answer=out.answer;a.general=out.general;
+   if(out.evidence.length){a.evidence=out.evidence.map(e=>e.label+' · '+e.text).join('\n');a.why='연구실 공개 자료';a.ref=out.evidence.find(e=>e.key&&e.key!==k)?.key}
+   return
+  }
   if(window.LCAI&&isPaper(k)){
-   if(/인용|저널|학술지|등급|저자|교수|DOI|비슷|유사|추천/i.test(q)){a.answer=answer;a.mode='find';return}
    const p=pData(k);a.evidence='';a.why='';a.progress='AI가 초록을 읽고 있어요.';updateChat(k);
    if(!p.abstract)await enrich(p);
    if(!p.abstract)await researchMore(p);
    if(activeAsk!==a)return;
-   const ctl=a.ctl=new AbortController(),out=await window.LCAI.ask(p,q,ctl.signal);
+   const ctl=a.ctl=new AbortController(),out=await window.LCAI.ask(p,q,ctl.signal,{passages:[paperFacts(p)],history:past});
    if(activeAsk!==a)return;
-   a.answer=out.answer;a.ref=null;
+   a.answer=out.answer;a.general=out.general;a.ref=null;
    if(out.evidence.length){a.evidence=out.evidence.map(e=>e.text).join('\n');a.why=out.evidence.map(e=>e.label).join(' · ')}
    return
   }
@@ -5431,12 +5445,13 @@ function include(i,on){
  }
  talk()
 }
-/* 공개 사이트의 서버 AI(ai-read): 지금 연 논문의 제목·초록과 질문만 보냄. 추가한 파일은 보내지 않음 */
+/* 공개 사이트의 서버 AI(ai-read): 지금 연 논문의 제목·초록·서지와 선택한 자료에서 찾은 관련 발췌를 보냄. 사용자가 추가한 파일은 확인을 받은 뒤에만 보냄 */
 function srvPaper(){const k=stack.at(-1)?.k;return window.LCAI&&k&&isPaper(k)?pData(k):null}
 function modeOf(s){return s.mode||(FreeGem.connected()?'gem':srvPaper()?'srv':'find')}
 function srvRefs(docs,list){
  const flat=t=>String(t).replace(/\s+/g,' ').trim();
  return list.map((e,i)=>{
+  if(e.quote||e.title)return {id:'S'+(i+1),key:e.key,page:e.page,title:e.title,kind:e.kind||'',quote:e.quote||e.text};
   const q=flat(e.text),d=docs.find(d=>d.pages.some(pg=>flat(pg.text).includes(q))),pg=d?.pages.find(pg=>flat(pg.text).includes(q));
   return {id:'S'+(i+1),key:d?.key,page:pg?.page??e.sentence,title:'초록',kind:'',quote:e.text}
  })
@@ -5449,7 +5464,7 @@ function qaBody(m,i){
  const answer=esc(m.answer).replace(/\[(S\d+)\]/g,(a,id)=>{
    const j=refs.findIndex(x=>x.id===id);return j<0?'':action('['+id+']','ref('+i+','+j+')','nbPlain')
  });
- return `<article class="nbExchange"><div class="nbQuestion">${esc(m.q)}</div><p class="nbResponse"><b>${m.srv?'AI 답변':m.gem?'Gemini':'근거 찾기'}</b>${answer}</p><div class="nbRefs">${refs.map((r,j)=>`<button onclick="Desk.ref(${i},${j})"><b>[${esc(r.id)}] ${esc(r.title)} · ${r.page}${r.kind==='XML'?'절':r.kind==='PDF'?'쪽':'구간'}</b><span>${esc(r.quote)}</span></button>`).join('')}</div></article>`
+ return `<article class="nbExchange"><div class="nbQuestion">${esc(m.q)}</div><p class="nbResponse"><b>${m.srv?'AI 답변':m.gem?'Gemini':'근거 찾기'}</b>${answer}</p>${m.general?`<p class="nbResponse"><b>자료 밖 일반 설명</b>${esc(m.general)} <small>(AI의 배경지식이라 근거 문장이 없어요)</small></p>`:''}<div class="nbRefs">${refs.map((r,j)=>`<button onclick="Desk.ref(${i},${j})"><b>[${esc(r.id)}] ${esc(r.title)}${r.page?` · ${r.page}${r.kind==='XML'?'절':r.kind==='PDF'?'쪽':'구간'}`:''}</b><span>${esc(r.quote)}</span></button>`).join('')}</div></article>`
 }
 function talk(){
  const s=session,docs=allDocs(s),chosen=docsFor(s),rows=thread(s),connected=FreeGem.connected(),mode=modeOf(s),gem=mode==='gem',srv=mode==='srv';
@@ -5458,12 +5473,12 @@ function talk(){
  ${docs.map((d,i)=>`<label><input type="checkbox" onchange="Desk.include(${i},this.checked)" ${chosen.includes(d)?'checked':''} ${d.readOnly||!d.pages.some(pg=>pg.text.trim())?'disabled':''}><span>${esc(d.title)}<small>${esc(sourceLabel(d))}${d.readOnly?' · 원본 열람 전용':''} · ${d.pages.length}${docUnit(d)}</small></span></label>`).join('')||'<p>위에서 자료를 추가하세요.</p>'}
  <p>선택한 자료만 참조합니다. 원문을 불러오지 못한 경우에는 초록·요약·서지를 구분해 표시합니다.</p></div>
  <div class="nbConversation"><div class="nbMode">${srvPaper()?action('AI 답변',"qaMode('srv')",srv?'nbActive':'')+' ':''}${action('근거 찾기',"qaMode('find')",mode==='find'?'nbActive':'')} ${action(srvPaper()?'내 Gemini 연결':'Gemini 답변',"qaMode('gem')",gem?'nbActive':'')}${action('대화 지우기','resetChat()','nbPlain')} </div>
- <p id="nbGStatus">${gem?'Google · '+esc(FreeGem.status()):srv?'Gemini가 이 논문의 초록을 읽고 답합니다. 추가한 파일은 사용하지 않습니다.':'외부 전송 없이 관련 문장을 찾습니다.'}</p>
+ <p id="nbGStatus">${gem?'Google · '+esc(FreeGem.status()):srv?'Gemini가 이 논문의 초록과 선택한 자료에서 찾은 관련 부분을 읽고 답합니다.':'외부 전송 없이 관련 문장을 찾습니다.'}</p>
  <div id="nbHistory">${rows.map(qaBody).join('')}</div>
  <div class="nbExamples">${prompts.map((q,i)=>`<button onclick="Desk.setQ(this.textContent)">${q}</button>`).join('')}</div>
  <div id="nbError" role="status"></div>
  <form class="nbForm" onsubmit="event.preventDefault();Desk.ask()"><textarea id="nbQuestion" aria-label="선택한 자료에 질문" rows="2" maxlength="650" required oninput="Desk.write(this.value)" placeholder="선택한 자료에서 궁금한 점을 적어 주세요">${esc(draft)}</textarea><button class="nbBtn nbActive" id="nbAsk">${gem?connected?'질문하기':'Gemini 연결':srv?'질문하기':'찾기'}</button>${action('중지','cancel()','','id="nbAbort" hidden')}</form>
- <p class="nbSmall">${gem?'질문과 관련 발췌를 Google에 보냅니다. AI의 답변은 아래 인용을 눌러 확인하세요. 무료 서비스에는 미공개 자료나 개인정보를 입력하지 마세요.':srv?'논문 제목·초록과 질문을 Google에 보냅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.':'발췌를 누르면 해당 자료의 원문 위치로 이동합니다.'}</p></div></div>`;
+ <p class="nbSmall">${gem?'질문과 관련 발췌를 Google에 보냅니다. AI의 답변은 아래 인용을 눌러 확인하세요. 무료 서비스에는 미공개 자료나 개인정보를 입력하지 마세요.':srv?'논문 제목·초록, 선택한 자료의 관련 발췌와 질문을 Google에 보냅니다. 직접 추가한 파일은 보내기 전에 물어봅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.':'발췌를 누르면 해당 자료의 원문 위치로 이동합니다.'}</p></div></div>`;
  if(gem&&!connected)el('nbQuestion').required=false;
  const h=el('nbHistory');h.scrollTop=h.scrollHeight;
  if(s.op){el('nbAsk').hidden=true;el('nbAbort').hidden=false;el('nbQuestion').disabled=true}
@@ -5480,6 +5495,11 @@ async function ask(){
  el('nbTalk').querySelectorAll('.nbExamples button').forEach(x=>x.disabled=true);
  set('nbError',srv?'AI가 초록을 읽고 있어요. 보통 3~12초 걸립니다.':gem?'무료 사용 여부를 확인하고 선택한 자료를 읽고 있습니다.':'발췌를 찾고 있습니다.');
  try{
+  if(srv&&exactAsk(paper.k,q)){
+   const [answer]=await answerQuestion(paper.k,q);
+   if(!live(s)||ctrl!==s.op)return;
+   rows.push({answer,refs:[],gem:false,q});if(rows.length>12)rows.shift();draft='';talk();return
+  }
   if(srv){
    set('nbError','');
    el('nbHistory').insertAdjacentHTML('beforeend',`<article class="nbExchange" id="nbPending" role="status"><div class="nbQuestion">${esc(q)}</div><p class="nbResponse"><b>AI 답변</b><span class="spinner"></span> 초록을 읽고 있어요. 보통 3~12초 걸립니다.</p></article>`);
@@ -5487,10 +5507,19 @@ async function ask(){
    if(!paper.abstract)await enrich(paper);
    if(!paper.abstract)await researchMore(paper);
    if(!live(s)||ctrl!==s.op)return;
-   const out=await window.LCAI.ask(paper,q,ctrl.signal);
+   const past=rows.filter(a=>a.srv).slice(-2).map(a=>({q:a.q,answer:a.answer}));
+   const flat=t=>String(t).replace(/\s+/g,' ').trim(),abs=flat(paper.abstract);
+   let use=docs.filter(d=>!d.pages.every(pg=>abs.includes(flat(pg.text))));
+   if(use.some(d=>d.upload)&&!s.sendFiles){
+    s.sendFiles=confirm('추가한 파일에서 질문과 관련된 부분을 Google에 보내 함께 읽을까요? 공개된 자료만 보내세요. 취소하면 파일 없이 답합니다.');
+   }
+   if(!s.sendFiles)use=use.filter(d=>!d.upload);
+   const found=use.length?StudyQA.find(use,q,past,true).filter(r=>!abs.includes(flat(r.quote))).slice(0,10):[];
+   const passages=[paperFacts(paper),...found.map(r=>({text:r.quote,label:r.title.slice(0,40)+' '+r.page+(r.kind==='XML'?'절':r.kind==='PDF'?'쪽':'구간'),key:r.key,page:r.page,title:r.title,kind:r.kind,quote:r.quote}))];
+   const out=await window.LCAI.ask(paper,q,ctrl.signal,{passages,history:past.map(a=>({q:a.q,a:a.answer.replace(/ ?\[S\d+\]/g,'')}))});
    if(!live(s)||ctrl!==s.op)return;
    const refs=srvRefs(docs,out.evidence);
-   rows.push({answer:out.answer+refs.map(r=>' ['+r.id+']').join(''),refs,srv:true,gem:false,q});
+   rows.push({answer:out.answer+refs.map(r=>' ['+r.id+']').join(''),refs,general:out.general,srv:true,gem:false,q});
    if(rows.length>12)rows.shift();draft='';talk();pinButton();return
   }
   const prior=rows.filter(a=>!a.srv&&a.gem===gem).slice(-2).map(({q,answer})=>({q,answer}));

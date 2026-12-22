@@ -309,6 +309,29 @@
   const mask = t => String(t || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[이메일]')
     .replace(/(^|\D)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g, '$1[주민등록번호]')
     .replace(/(^|\D)(?:\+82[-\s]?|0)(?:1\d|2|[3-6]\d|70)[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, '$1[전화번호]');
+  /* 연구실 질문에 쓸 공개 자료: 연구 주제와 연결된 논문·특허·과제·모집 공고 제목. 교수 이름·연락처는 보내지 않음 */
+  async function labSource(k) {
+    const p = profile(k), out = [], name = String(p.person || '').trim();
+    const hide = t => { t = String(t || ''); return name.length > 1 ? t.split(name).join('이 교수') : t; };
+    const add = (label, text, key) => { text = hide(text).replace(/\s+/g, ' ').trim(); if (text) out.push({ label, text: text.slice(0, 300), key }); };
+    add('소속', [p.school, p.department].filter(Boolean).join(' '), k);
+    add('연구 주제', p.topic, k);
+    if (p.major && p.major !== p.topic) add(p.basisLabel || '분류', p.major, k);
+    const groups = linked(k), hidden = typeof board !== 'undefined' ? board?.hidden || {} : {};
+    for (const [group, label, max] of [['논문·학회 발표', '논문', 22], ['특허', '특허', 6], ['과제·보고서', '과제', 5], ['연구생 모집 공고', '모집 공고', 3]]) {
+      const keys = (groups.find(([g]) => g === group)?.[1] || []).filter(x => !hidden[x]);
+      add('기록 수', label + ' ' + (keys.length ? keys.length + '건 연결됨' : '연결된 기록 없음(실제로 없다는 뜻은 아님)'), k);
+      if (!keys.length) continue;
+      const some = keys.slice(0, 100); await fetchKeys(some);
+      const rows = some.map(x => { const r = getRow(x), y = String(yearOf(+x.split('-')[0], r) || ''); return { x, y: /^\d{4}/.test(y) ? y.slice(0, 4) : '', title: info(x)[0], extra: label === '모집 공고' ? info(x)[3] : '' }; });
+      rows.sort((a, b) => b.y.localeCompare(a.y)).slice(0, max).forEach(r => add(label + (r.y ? ' ' + r.y + '년' : ''), [r.title, r.extra].filter(Boolean).join(' · '), r.x));
+    }
+    return { passages: out, hide };
+  }
+  async function askLab(k, question, signal, history) {
+    const { passages, hide } = await labSource(k);
+    return askServer({ k, scope: 'lab', title: '연구실' }, hide(question), signal, { passages, history: history?.map(h => ({ q: hide(h.q), a: hide(h.a) })) });
+  }
   // 질문 버튼 문구 → ai-read의 kind (PRD FR-03: 요약·번역·사전 지식·용어)
   const KIND = [[/^3줄 요약/, 'summary'], [/^초록 번역/, 'translation'], [/^먼저 알아둘 개념/, 'prerequisites'], [/^전문 용어/, 'glossary']];
   const kindOf = q => KIND.find(([re]) => re.test(q.trim()))?.[1] || 'ask';
@@ -316,21 +339,24 @@
   const toText = { summary: c => ['연구 내용: ' + c.what, '방법: ' + c.how, '결과: ' + c.found].join('\n'),
     translation: c => c.map(x => x.idx + '. ' + x.en + '\n→ ' + x.ko).join('\n\n'),
     prerequisites: c => c.map(x => '• ' + x.term + ': ' + x.explain).join('\n'), glossary: c => c.map(x => '• ' + x.term + ': ' + x.explain).join('\n') };
-  async function askServer(p, question, signal) {
+  /* extra.passages: 초록과 함께 읽을 발췌 [{text,label,key}], extra.history: 앞선 질문·답변 */
+  async function askServer(p, question, signal, extra = {}) {
     const c = window.LC_SUPABASE;
     if (!c?.url || !c?.key) throw Error('AI 연결 설정이 없어요. 근거 찾기를 이용해 주세요.');
-    if (!p.abstract) throw Error('이 논문은 공개 초록이 없어 AI가 읽을 수 없어요. 초록을 직접 입력하거나 원문을 확인해 주세요.');
-    const kind = kindOf(question), memo = p.k + '|' + kind + '|' + p.abstract.length;
+    if (!p.abstract && p.scope !== 'lab') throw Error('이 논문은 공개 초록이 없어 AI가 읽을 수 없어요. 초록을 직접 입력하거나 원문을 확인해 주세요.');
+    const kind = kindOf(question), memo = p.k + '|' + kind + '|' + (p.abstract || '').length;
     if (made.has(memo)) return made.get(memo);
     const ctl = new AbortController(), stop = () => ctl.abort();
-    const timer = setTimeout(stop, 65000);
+    const timer = setTimeout(stop, 80000);
     if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     let r, d;
     try {
       const send = () => fetch(c.url + '/functions/v1/ai-read', {
         method: 'POST', signal: ctl.signal,
         headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paperId: p.k, kind, question: kind === 'ask' ? mask(question) : undefined, title: p.title, abstract: String(p.abstract).slice(0, 6000) })
+        body: JSON.stringify({ paperId: p.k, kind, question: kind === 'ask' ? mask(question) : undefined, title: p.title, abstract: String(p.abstract || '').slice(0, 6000), scope: p.scope,
+          passages: kind === 'ask' ? extra.passages?.map(x => ({ text: mask(x.text), label: x.label })) : undefined,
+          history: kind === 'ask' ? extra.history?.slice(-2).map(h => ({ q: mask(h.q).slice(0, 200), a: mask(h.a).slice(0, 400) })) : undefined })
       });
       r = await send(); d = await r.json().catch(() => null);
       // Gemini가 잠시 붐비면(5xx) 4초 뒤 한 번만 더 요청
@@ -342,9 +368,10 @@
     if (!r.ok || !d?.ok) throw Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
     const tidy = t => String(t).replace(/전[离離]/g, '전리'); // 모델이 한자를 섞어 쓴 것을 확인한 표현
     if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); return out; }
-    return { answer: tidy(d.answer), evidence: d.evidence || [], found: d.found };
+    return { answer: tidy(d.answer), general: d.general ? tidy(d.general) : '', found: d.found,
+      evidence: (d.evidence || []).map(e => ({ ...e, ...(extra.passages?.[e.passage] || {}) })) };
   }
-  if (PUBLIC) window.LCAI = { ask: askServer };
+  if (PUBLIC) window.LCAI = { ask: askServer, askLab };
   let askCtl = null, sampleP;
   const sampleFn = () => sampleP ??= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
   async function askClaude(messages, onProgress, onToken) {
@@ -384,7 +411,7 @@
     globalThis.cancelLabLLM = () => askCtl?.abort();
     if (typeof globalThis.askNotice === 'function') {
       const orig = globalThis.askNotice;
-      globalThis.askNotice = ai => ai && PUBLIC && isPaper(stack.at(-1)?.k || '') ? '<strong>Gemini가 초록을 읽고 답해요</strong> · 논문 제목·초록과 질문을 Google에 보냅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.' : ai && PUBLIC ? '<strong>이 자료의 AI 답변은 준비 중이에요</strong> · 지금은 근거 찾기로 자료 속 관련 문장을 확인할 수 있어요.' : ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
+      globalThis.askNotice = ai => ai && PUBLIC && profile(stack.at(-1)?.k || '0-0') ? '<strong>Gemini가 이 연구실의 공개 자료를 읽고 답해요</strong> · 소속·연구 주제와 논문·특허·과제·모집 공고 제목, 질문을 Google에 보냅니다. 교수 이름과 연락처는 보내지 않아요. AI가 잘못 답할 수 있으니 근거를 확인하세요.' : ai && PUBLIC && isPaper(stack.at(-1)?.k || '') ? '<strong>Gemini가 초록을 읽고 답해요</strong> · 논문 제목·초록과 질문을 Google에 보냅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.' : ai && PUBLIC ? '<strong>이 자료의 AI 답변은 준비 중이에요</strong> · 지금은 근거 찾기로 자료 속 관련 문장을 확인할 수 있어요.' : ai ? '<strong>Claude가 답변해요</strong> · 처음 질문할 때 Claude 사용 허용을 물어요. 보는 사람의 Claude 사용량이 쓰여요. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.' : orig(ai);
     }
   });
 
