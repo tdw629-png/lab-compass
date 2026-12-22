@@ -160,6 +160,10 @@ async function allow(req: Request, kind: string): Promise<Response | null> {
   return json({ ok: false, error: "rate_limited", message: data === "daily" ? "오늘 AI 사용량이 다 찼어요. 내일 다시 이용해 주세요" : "AI 요청이 너무 많아요. 1시간 뒤 다시 시도해 주세요" }, 429);
 }
 
+async function fingerprint(t: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const refuse = (scope: string) => scope === "lab" ? "연결된 자료에서는 확인할 수 없어요. 연구실 홈페이지나 교수님께 확인해 보세요" : "이 자료에서는 확인할 수 없어요. 원문 전체나 교수님께 확인해 보세요";
 async function answer(req: Request, scope: "paper" | "lab", title: string, units: Unit[], rawQuestion: string, history: Turn[]): Promise<Response> {
   const question = maskPersonal(rawQuestion.trim().slice(0, 500));
@@ -203,7 +207,7 @@ Deno.serve(async (req) => {
     return await answer(req, "lab", "학생이 보고 있는 연구실", passages, p.question, history);
   }
   const { data: row } = await db.from("papers").select("paper_id, title, abstract").eq("paper_id", paperId).maybeSingle();
-  // DB에 초록이 없으면 화면이 공개 색인에서 가져온 초록을 씀. 사용자가 보낸 글이므로 결과를 저장하지 않음
+  // DB에 초록이 없으면 화면이 공개 색인에서 가져온 초록을 씀. 결과는 글의 지문과 함께 저장함
   const sent = (p.abstract ?? "").trim();
   const fromPage = !row?.abstract && sent.length >= 60;
   if (fromPage && sent.length > MAX_ABSTRACT) return json({ ok: false, error: "too_long", message: "초록이 너무 길어요" }, 400);
@@ -215,9 +219,12 @@ Deno.serve(async (req) => {
   if (kind === "ask") return await answer(req, "paper", paper.title,
     [...sentences.map((text, i) => ({ text, label: `초록 ${i + 1}번째 문장` })), ...passages], p.question, history);
 
+  // 화면이 보낸 초록은 내용의 지문(sha256)까지 같을 때만 저장·재사용. 다른 글로 만든 결과가 섞이지 않음
+  const canSave = !fromPage || !!row;
+  const version = fromPage ? `${PROMPT_VERSION}:${await fingerprint(paper.title + "\n" + paper.abstract)}` : PROMPT_VERSION;
   // 요약·번역·사전 지식·용어: 같은 프롬프트 버전의 캐시 먼저 (이전 버전 결과는 지우지 않고 남김)
-  const { data: cached } = fromPage ? { data: null } : await db.from("ai_results").select("content, model, created_at").eq("paper_id", paper.paper_id).eq("kind", kind).eq("lang", "ko").eq("prompt_version", PROMPT_VERSION).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (cached) return json({ ok: true, kind, source: "cache", content: cached.content, model: cached.model, created_at: cached.created_at });
+  const { data: cached } = !canSave ? { data: null } : await db.from("ai_results").select("content, model, created_at").eq("paper_id", paper.paper_id).eq("kind", kind).eq("lang", "ko").eq("prompt_version", version).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (cached) return json({ ok: true, kind, source: "cache", saved: true, content: cached.content, model: cached.model, created_at: cached.created_at });
 
   const blocked = await allow(req, kind); if (blocked) return blocked;
   const validators: Record<Kind, (v: any) => boolean> = {
@@ -230,10 +237,10 @@ Deno.serve(async (req) => {
     const { v: out, model } = await generate(promptFor(kind, paper.title, sentences), validators[kind as Kind]);
     const content = kind === "translation" ? sentences.map((en, i) => ({ idx: i + 1, en, ko: out.items[i]?.ko ?? "" }))
       : kind === "summary" ? { what: out.what, how: out.how, found: out.found } : out.items;
-    if (fromPage) return json({ ok: true, kind, source: "ai", saved: false, content, model });
-    const { error } = await db.from("ai_results").upsert({ paper_id: paper.paper_id, kind, lang: "ko", content, model, prompt_version: PROMPT_VERSION }, { onConflict: "paper_id,kind,lang,model,prompt_version" });
+    if (!canSave) return json({ ok: true, kind, source: "ai", saved: false, content, model });
+    const { error } = await db.from("ai_results").upsert({ paper_id: paper.paper_id, kind, lang: "ko", content, model, prompt_version: version }, { onConflict: "paper_id,kind,lang,model,prompt_version" });
     if (error) console.error("ai_results upsert", error.message);
-    return json({ ok: true, kind, source: "ai", content, model });
+    return json({ ok: true, kind, source: "ai", saved: !error, content, model });
   } catch (e) { return errorResponse(e); }
 });
 

@@ -318,8 +318,9 @@
     add('연구 주제', p.topic, k);
     if (p.major && p.major !== p.topic) add(p.basisLabel || '분류', p.major, k);
     const groups = linked(k), hidden = typeof board !== 'undefined' ? board?.hidden || {} : {};
-    for (const [group, label, max] of [['논문·학회 발표', '논문', 22], ['특허', '특허', 6], ['과제·보고서', '과제', 5], ['연구생 모집 공고', '모집 공고', 3]]) {
+    for (const [group, label, max] of [['논문·학회 발표', '논문', 22], ['특허', '특허', 6], [PATCAND, '특허 후보(동일인 확인 전)', 6], ['과제·보고서', '과제', 5], ['연구생 모집 공고', '모집 공고', 3]]) {
       const keys = (groups.find(([g]) => g === group)?.[1] || []).filter(x => !hidden[x]);
+      if (group === PATCAND && !keys.length) continue;
       add('기록 수', label + ' ' + (keys.length ? keys.length + '건 연결됨' : '연결된 기록 없음(실제로 없다는 뜻은 아님)'), k);
       if (!keys.length) continue;
       const some = keys.slice(0, 100); await fetchKeys(some);
@@ -363,9 +364,9 @@
       if (r.status === 502 && d?.upstream_status >= 500) { await new Promise(ok => setTimeout(ok, 4000)); r = await send(); d = await r.json().catch(() => null); }
     } catch {
       if (signal?.aborted) throw Error('중지했어요.');
-      throw Error(ctl.signal.aborted ? 'AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+      throw Object.assign(Error(ctl.signal.aborted ? 'AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'), { busy: ctl.signal.aborted });
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
-    if (!r.ok || !d?.ok) throw Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (!r.ok || !d?.ok) throw Object.assign(Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.'), { busy: r.status === 429 || r.status >= 500 });
     const tidy = t => String(t).replace(/전[离離]/g, '전리'); // 모델이 한자를 섞어 쓴 것을 확인한 표현
     if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); return out; }
     return { answer: tidy(d.answer), general: d.general ? tidy(d.general) : '', found: d.found,
