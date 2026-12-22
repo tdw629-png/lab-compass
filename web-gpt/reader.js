@@ -3004,12 +3004,14 @@ if (!WebAssembly.Suspending) {
 
 const askModes=new Map(),askDrafts=new Map();
 let activeAsk=null;
+/* 공개 사이트에서 논문이 아닌 자료는 서버 AI가 없으므로 근거 찾기만 씀 */
+const findOnly=k=>!!window.LCAI&&!isPaper(k),askModeOf=k=>findOnly(k)?'find':askModes.get(k)||'ai';
 function askPanel(k){
  if(activeAsk&&activeAsk.k!==k)stopAsk();
- const p=profile(k),t=Number(k.split('-')[0]),ai=askModes.get(k)!=='find';
+ const p=profile(k),t=Number(k.split('-')[0]),ai=askModeOf(k)==='ai';
  const qs=isPaper(k)?[...(window.LCAI?['3줄 요약해 줘','초록 번역해 줘','먼저 알아둘 개념은?','전문 용어 설명해 줘']:[]),'핵심 결과는?','인용 수와 저널 등급은?','비슷한 논문은?']:p?['연구 주제는?','논문 목록은?','분야별 순위는?','연락처는?']:[2,3,4,5].includes(t)?['마감은 언제야?','지원 방법은?','핵심 내용 요약']:['핵심 내용 요약','관련 기관은?'];
  return `<section class="ask" id="askArea"><div class="askhead">${ico('message-circle',21)}<strong>자료에 질문하기</strong><button type="button" onclick="wipeChat()">대화 지우기</button></div>
- <div class="askModes" role="group" aria-label="답변 방식"><button type="button" id="modeAI" aria-pressed="${ai}" onclick="changeAskMode('ai')">AI 답변</button><button type="button" id="modeFind" aria-pressed="${!ai}" onclick="changeAskMode('find')">근거 찾기</button></div>
+ <div class="askModes" role="group" aria-label="답변 방식"${findOnly(k)?' hidden':''}><button type="button" id="modeAI" aria-pressed="${ai}" onclick="changeAskMode('ai')">AI 답변</button><button type="button" id="modeFind" aria-pressed="${!ai}" onclick="changeAskMode('find')">근거 찾기</button></div>
  <p id="askNotice" class="askInfo">${askNotice(ai)}</p>
  <div class="messages" id="messages" aria-label="이 자료의 대화">${chatRows(k)}</div>
  <div class="prompts">${qs.map(q=>'<button type="button" onclick="fillAsk(this.textContent)">'+q+'</button>').join('')}</div>
@@ -3097,7 +3099,7 @@ function askPrompt(k,a){
 async function askNow(query){
  const k=stack.at(-1)?.k,q=String(query||'').trim().slice(0,420);
  if(!k||!q||activeAsk)return;
- const mode=askModes.get(k)||'ai', rows=chats.get(k)||[];
+ const mode=askModeOf(k), rows=chats.get(k)||[];
  const a=activeAsk={k,q,working:true,mode,answer:'',progress:'이 자료에서 근거를 찾고 있어요.'};
  chats.set(k,[...rows.slice(-7),a]);askDrafts.delete(k);$('inputAsk').value='';updateChat(k);
  try{

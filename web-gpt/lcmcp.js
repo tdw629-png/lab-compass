@@ -323,7 +323,7 @@
     const kind = kindOf(question), memo = p.k + '|' + kind + '|' + p.abstract.length;
     if (made.has(memo)) return made.get(memo);
     const ctl = new AbortController(), stop = () => ctl.abort();
-    const timer = setTimeout(stop, 45000);
+    const timer = setTimeout(stop, 65000);
     if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     let r, d;
     try {

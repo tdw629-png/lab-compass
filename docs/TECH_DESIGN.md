@@ -12,7 +12,7 @@
 | 프론트엔드 | 정적 HTML·JavaScript. 소스는 `web-gpt/`(화면 `reader.js`, DB·AI 연결 `lcmcp.js`), GitHub Pages로 배포 (https://labcompass-kr.github.io) |
 | DB | Supabase PostgreSQL (서울 `ap-northeast-2`), 프로젝트 URL `https://fhlxrvdcauwvvumgcokp.supabase.co` |
 | 서버 함수 | Supabase Edge Functions: `ai-read`(논문 AI), `original-fetch`(공개 원문). `s2-proxy`, `crossref-proxy`는 만들어 두었지만 공개 사이트에서는 쓰지 않음 |
-| AI | Google Gemini (`gemini-3.5-flash-lite`, Edge Function에서만 호출) |
+| AI | Google Gemini (`gemini-3.5-flash-lite`, 예비 `gemini-3.5-flash`(`GEMINI_BACKUP_MODEL`), Edge Function에서만 호출) |
 | 인증 | 없음 (회원가입·로그인 미사용). 개인 저장은 브라우저 localStorage |
 | 데이터 | 교수·연구실 25,378곳(중복을 숨기고 23,627곳 표시), 논문 37,096건, 특허 15,349건, 과제·보고서 7,614건, 모집공고 295건, 학교 456곳, 교수↔자료 연결 45,712건 (2026-12-22) |
 
@@ -254,7 +254,7 @@ SQL: [`supabase/migrations/20261218000000_init_labcompass.sql`](../supabase/migr
 - 첫 방문 첫 데이터 표시 3.0~4.8초(해외 작업 공간에서 서울 DB까지 측정, DB 처리 자체는 0.4초 이내). 재방문은 브라우저 저장본으로 약 1.0초. 국내 접속 첫 방문 측정 필요
 - 사이트 링크 정보(교수↔자료)는 화면에서는 아직 내장 자료(`0.bin`)를 사용하고, DB의 `lab_items`는 기간별 실적 계산에 사용
 - 연결된 논문·특허·과제가 없는 연구실이 많음 (약 2만 2천 곳). 사이트에 빈 실적으로 표시됨
-- AI가 드물게 글자를 빠뜨리거나 한자를 섞어 씀. 확인한 표현("교훈을탕으로", "전离")만 고치고 있어, 모델을 올리거나 결과를 검사하는 보완이 필요
+- AI가 드물게 글자를 빠뜨리거나 한자를 섞어 씀. 한자가 섞인 답은 서버가 다시 만들고, 반복되는 표현("교훈을탕으로", "전離")은 바로 고침. 다른 글자 누락이나 어색한 번역어는 자동으로 잡지 못함
 - FR-03의 전문 용어는 목록으로 보여 줌. 초록 위 말풍선은 아직 없음
 - FR-04 정확도는 질문 10개로만 확인함 ([api-test.md](api-test.md)). 논문 5편이 모두 AI 분야라 다른 분야도 확인 필요
 
