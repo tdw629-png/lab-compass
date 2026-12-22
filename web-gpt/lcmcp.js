@@ -309,11 +309,20 @@
   const mask = t => String(t || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[이메일]')
     .replace(/(^|\D)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g, '$1[주민등록번호]')
     .replace(/(^|\D)(?:\+82[-\s]?|0)(?:1\d|2|[3-6]\d|70)[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, '$1[전화번호]');
+  // 질문 버튼 문구 → ai-read의 kind (PRD FR-03: 요약·번역·사전 지식·용어)
+  const KIND = [[/^3줄 요약/, 'summary'], [/^초록 번역/, 'translation'], [/^먼저 알아둘 개념/, 'prerequisites'], [/^전문 용어/, 'glossary']];
+  const kindOf = q => KIND.find(([re]) => re.test(q.trim()))?.[1] || 'ask';
+  const made = new Map(); // 같은 화면을 보는 동안만 보관. 다시 누르면 AI를 다시 부르지 않음
+  const toText = { summary: c => ['연구 내용: ' + c.what, '방법: ' + c.how, '결과: ' + c.found].join('\n'),
+    translation: c => c.map(x => x.idx + '. ' + x.en + '\n→ ' + x.ko).join('\n\n'),
+    prerequisites: c => c.map(x => '• ' + x.term + ': ' + x.explain).join('\n'), glossary: c => c.map(x => '• ' + x.term + ': ' + x.explain).join('\n') };
   async function askServer(p, question, signal) {
     const c = window.LC_SUPABASE;
     if (!c?.url || !c?.key) throw Error('AI 연결 설정이 없어요. 근거 찾기를 이용해 주세요.');
     if (!p.abstract) throw Error('이 논문은 공개 초록이 없어 AI가 읽을 수 없어요. 초록을 직접 입력하거나 원문을 확인해 주세요.');
-    const summary = /^3줄 요약/.test(question.trim()), ctl = new AbortController(), stop = () => ctl.abort();
+    const kind = kindOf(question), memo = p.k + '|' + kind + '|' + p.abstract.length;
+    if (made.has(memo)) return made.get(memo);
+    const ctl = new AbortController(), stop = () => ctl.abort();
     const timer = setTimeout(stop, 45000);
     if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     let r, d;
@@ -321,7 +330,7 @@
       const send = () => fetch(c.url + '/functions/v1/ai-read', {
         method: 'POST', signal: ctl.signal,
         headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paperId: p.k, kind: summary ? 'summary' : 'ask', question: summary ? undefined : mask(question), title: p.title, abstract: String(p.abstract).slice(0, 6000) })
+        body: JSON.stringify({ paperId: p.k, kind, question: kind === 'ask' ? mask(question) : undefined, title: p.title, abstract: String(p.abstract).slice(0, 6000) })
       });
       r = await send(); d = await r.json().catch(() => null);
       // Gemini가 잠시 붐비면(5xx) 4초 뒤 한 번만 더 요청
@@ -331,8 +340,9 @@
       throw Error(ctl.signal.aborted ? 'AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
     if (!r.ok || !d?.ok) throw Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
-    if (summary) return { answer: ['연구 내용: ' + d.content.what, '방법: ' + d.content.how, '결과: ' + d.content.found].join('\n'), evidence: [], found: true };
-    return { answer: d.answer, evidence: d.evidence || [], found: d.found };
+    const tidy = t => String(t).replace(/전[离離]/g, '전리'); // 모델이 한자를 섞어 쓴 것을 확인한 표현
+    if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); return out; }
+    return { answer: tidy(d.answer), evidence: d.evidence || [], found: d.found };
   }
   if (PUBLIC) window.LCAI = { ask: askServer };
   let askCtl = null, sampleP;

@@ -1,28 +1,24 @@
 flowchart LR
   subgraph B["브라우저 (이용자)"]
-    UI["랩나침반 사이트 v15<br/>reader-*.js"]
-    LS[("localStorage<br/>비교함·내 연구실함·메모·기간")]
-    BIN[("내장 압축 자료<br/>data/*.bin (대체용)")]
+    UI["랩나침반 공개 사이트<br/>index.html · reader.js · lcmcp.js"]
+    LS[("localStorage<br/>비교함·내 연구실함·메모")]
   end
-  subgraph H["ChatGPT Sites · Cloudflare Workers"]
-    W["worker/index.ts<br/>첫 화면·원문 PDF API"]
+  subgraph H["GitHub Pages"]
+    W["labcompass-kr.github.io<br/>정적 파일 + 내장 자료 data/*.b64.txt"]
   end
   subgraph S["Supabase (서울)"]
-    RPC["RPC site_rows · lab_stats<br/>뷰 lab_yearly"]
-    DB[("PostgreSQL + RLS<br/>labs · lab_items · papers<br/>patents · projects · notices<br/>schools · ai_results · professors")]
-    EF["Edge Functions<br/>s2-proxy · crossref-proxy · ai-read"]
+    RPC["DB API lc_api<br/>정해진 조회만"]
+    DB[("PostgreSQL + RLS<br/>표 직접 접근 차단")]
+    EF["Edge Function ai-read<br/>입력 확인·개인정보 가리기·호출 제한"]
   end
   subgraph X["외부 서비스"]
-    S2["Semantic Scholar"]
-    CR["Crossref"]
+    PUB["Europe PMC · Crossref · OpenAlex<br/>공개 초록·피인용"]
     GM["Google Gemini"]
   end
-  UI -- "첫 화면 요청" --> W
-  UI -- "읽기 전용 (publishable 키)" --> RPC --> DB
-  UI -. "10초 실패 시 대체" .-> BIN
+  W --> UI
   UI <--> LS
-  UI -- "검색·AI 요청" --> EF
-  EF -- "service_role 저장" --> DB
-  EF --> S2
-  EF --> CR
+  UI -- "publishable 키" --> RPC --> DB
+  UI -- "제목·초록·질문" --> EF
+  UI -- "초록 조회" --> PUB
+  EF -- "service_role" --> DB
   EF -- "GEMINI_API_KEY (Secrets)" --> GM

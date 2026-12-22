@@ -3007,7 +3007,7 @@ let activeAsk=null;
 function askPanel(k){
  if(activeAsk&&activeAsk.k!==k)stopAsk();
  const p=profile(k),t=Number(k.split('-')[0]),ai=askModes.get(k)!=='find';
- const qs=isPaper(k)?[...(window.LCAI?['3줄 요약해 줘']:[]),'핵심 결과는?','인용 수와 저널 등급은?','비슷한 논문은?']:p?['연구 주제는?','논문 목록은?','분야별 순위는?','연락처는?']:[2,3,4,5].includes(t)?['마감은 언제야?','지원 방법은?','핵심 내용 요약']:['핵심 내용 요약','관련 기관은?'];
+ const qs=isPaper(k)?[...(window.LCAI?['3줄 요약해 줘','초록 번역해 줘','먼저 알아둘 개념은?','전문 용어 설명해 줘']:[]),'핵심 결과는?','인용 수와 저널 등급은?','비슷한 논문은?']:p?['연구 주제는?','논문 목록은?','분야별 순위는?','연락처는?']:[2,3,4,5].includes(t)?['마감은 언제야?','지원 방법은?','핵심 내용 요약']:['핵심 내용 요약','관련 기관은?'];
  return `<section class="ask" id="askArea"><div class="askhead">${ico('message-circle',21)}<strong>자료에 질문하기</strong><button type="button" onclick="wipeChat()">대화 지우기</button></div>
  <div class="askModes" role="group" aria-label="답변 방식"><button type="button" id="modeAI" aria-pressed="${ai}" onclick="changeAskMode('ai')">AI 답변</button><button type="button" id="modeFind" aria-pressed="${!ai}" onclick="changeAskMode('find')">근거 찾기</button></div>
  <p id="askNotice" class="askInfo">${askNotice(ai)}</p>
@@ -5451,7 +5451,7 @@ function qaBody(m,i){
 }
 function talk(){
  const s=session,docs=allDocs(s),chosen=docsFor(s),rows=thread(s),connected=FreeGem.connected(),mode=modeOf(s),gem=mode==='gem',srv=mode==='srv';
- const prompts=[...(srv?['3줄 요약해 줘']:[]),'핵심 결과와 한계는?','연구 방법을 정리해 줘',...(srv?[]:['선택한 논문들의 공통점과 차이점은?'])];
+ const prompts=[...(srv?['3줄 요약해 줘','초록 번역해 줘','먼저 알아둘 개념은?','전문 용어 설명해 줘']:[]),'핵심 결과와 한계는?','연구 방법을 정리해 줘',...(srv?[]:['선택한 논문들의 공통점과 차이점은?'])];
  el('nbTalk').innerHTML=`<div class="nbGrid"><div class="nbSources"><strong>근거 자료 ${chosen.length} / 5</strong>
  ${docs.map((d,i)=>`<label><input type="checkbox" onchange="Desk.include(${i},this.checked)" ${chosen.includes(d)?'checked':''} ${d.readOnly||!d.pages.some(pg=>pg.text.trim())?'disabled':''}><span>${esc(d.title)}<small>${esc(sourceLabel(d))}${d.readOnly?' · 원본 열람 전용':''} · ${d.pages.length}${docUnit(d)}</small></span></label>`).join('')||'<p>위에서 자료를 추가하세요.</p>'}
  <p>선택한 자료만 참조합니다. 원문을 불러오지 못한 경우에는 초록·요약·서지를 구분해 표시합니다.</p></div>
@@ -5479,6 +5479,9 @@ async function ask(){
  set('nbError',srv?'AI가 초록을 읽고 있어요. 보통 3~12초 걸립니다.':gem?'무료 사용 여부를 확인하고 선택한 자료를 읽고 있습니다.':'발췌를 찾고 있습니다.');
  try{
   if(srv){
+   set('nbError','');
+   el('nbHistory').insertAdjacentHTML('beforeend',`<article class="nbExchange" id="nbPending" role="status"><div class="nbQuestion">${esc(q)}</div><p class="nbResponse"><b>AI 답변</b><span class="spinner"></span> 초록을 읽고 있어요. 보통 3~12초 걸립니다.</p></article>`);
+   el('nbHistory').scrollTop=el('nbHistory').scrollHeight;
    if(!paper.abstract)await enrich(paper);
    if(!paper.abstract)await researchMore(paper);
    if(!live(s)||ctrl!==s.op)return;
@@ -5493,8 +5496,9 @@ async function ask(){
   if(!live(s)||ctrl!==s.op)return;
   if(!ans.refs.length)throw Error('선택한 자료에서 관련 근거를 찾지 못했습니다.');
   rows.push({...ans,gem,q});if(rows.length>12)rows.shift();draft='';talk();pinButton()
- }catch(e){if(live(s)&&s.op===ctrl)set('nbError',e.message)}
+ }catch(e){if(live(s)&&s.op===ctrl){set('nbError',e.message);if(srv)el('nbError').insertAdjacentHTML('beforeend',' '+action('다시 시도','ask()','nbPlain'))}}
  finally{
+  el('nbPending')?.remove();
   if(live(s)&&s.op===ctrl){s.op=null;el('nbAsk').hidden=false;el('nbAbort').hidden=true;el('nbQuestion').disabled=false;el('nbTalk').querySelectorAll('.nbExamples button').forEach(x=>x.disabled=false)}
  }
 }
