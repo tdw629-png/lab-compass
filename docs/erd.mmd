@@ -1,5 +1,7 @@
 erDiagram
   labs ||--o{ lab_items : "lab_key"
+  labs ||--o{ lab_patent_candidates : "lab_key"
+  lab_patent_candidates }o--|| patents : "patent_key"
   lab_items }o--|| papers : "paper_id"
   lab_items }o--|| patents : "patent_key"
   lab_items }o--|| projects : "project_key"
@@ -81,6 +83,12 @@ erDiagram
     jsonb content
     text model PK
     text prompt_version PK "v4"
+  }
+  lab_patent_candidates {
+    text lab_key PK,FK
+    text patent_key PK,FK
+    text basis
+    timestamptz created_at
   }
   ai_usage {
     bigint id PK
