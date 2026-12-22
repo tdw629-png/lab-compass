@@ -402,6 +402,11 @@ Object.assign(BOOK.board.major,LCRev.major);
 Object.assign(BOOK.board.scope,LCRev.scope);
 Object.assign(BOOK.coauthors,LCRev.labels);
 Object.assign(BOOK.reading.pmids,LCRev.pmids);
+/* 2026-12-22 확인분: 저자와 소속을 Europe PMC·Crossref로 대조해 보류를 푼 논문, 공식 사업 목록으로 확인한 과제 연결,
+   제목이 잘린 채 한 번 더 들어 있던 논문(12-25039 = 12-25037) */
+const LCCHECKED={papers:["12-309", "12-310", "12-311", "12-312", "12-319", "12-320", "12-321", "12-322", "12-401", "12-418", "12-564", "12-565", "12-566", "12-567", "12-627", "12-628", "12-629", "12-630", "12-25033", "12-25034", "12-25035", "12-25036", "12-25037", "12-25040", "12-25041", "12-25042", "12-25043", "12-25051", "12-25058"],links:{"7-13355": ["18-1448"], "7-13445": ["18-1406"], "7-12855": ["18-1460"], "7-13369": ["18-899", "18-1174", "18-1275", "18-1385", "18-1383", "18-1398", "18-1404", "18-1403", "18-1413", "18-1414", "18-1427", "18-1436"]},same:{'7-9173':['12-25039']}};
+for(const k of LCCHECKED.papers)delete BOOK.board.hidden[k];
+for(const [k,v]of Object.entries(LCCHECKED.links))(LCRev.links[k]??=[]).push(...v);
 /* DB에 새로 추가된 연구실(ChatGPT 수집분)을 기존 목록 뒤에 붙임. 저장본을 바로 쓰고 뒤에서 갱신 */
 const LCDB_MORE={};
 async function lcMore(t){
@@ -441,6 +446,7 @@ function lcLinkUpdates(){
    }
   }
  }
+ for(const [k,v]of Object.entries(LCCHECKED.same))if(lookups[k]?.[12])lookups[k][12]=lookups[k][12].filter(x=>!v.includes(x));
  for(const rr of Object.values(lookups)){
   if(rr[12]?.some(x=>LCRev.source[x]))rr[12].sort((a,b)=>(LCRev.cross[b]?.year||LCRev.dates[b]||0)-(LCRev.cross[a]?.year||LCRev.dates[a]||0))
  }
