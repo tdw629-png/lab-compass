@@ -15,7 +15,7 @@
 | 화면·배포 | Lovable, lovable.app | GPT로 만든 정적 사이트, GitHub Pages |
 | AI | Lovable AI | Google Gemini. Supabase 서버 함수 `ai-read`에서만 호출 |
 | 데이터베이스 | 서버 DB 없음 | Supabase PostgreSQL |
-| 데이터 | 예시 교수 4명, Semantic Scholar 실시간 조회 | 전국 연구실 24,084곳과 논문·특허·과제 자료 |
+| 데이터 | 예시 교수 4명, Semantic Scholar 실시간 조회 | 전국 연구실 24,273곳과 논문·특허·과제 자료 |
 | 비교 | 2~4곳 | 최대 3곳 |
 | 전문 용어 | 초록 위 말풍선 | "전문 용어 설명해 줘" 버튼으로 목록 표시 |
 | 로그인 | 없음 | 없음. 2026-12-22에 로그인 없이 가기로 결정 |

@@ -21,3 +21,11 @@ update public.labs set duplicate_of='7-5587'
 --    목록은 web-gpt/reader.js의 LCNEWFIELD와 같음 (사이트 번호는 0부터, lab_fields.grp는 1부터)
 -- 6) 2026-12-21~22에 추가하고 분야가 없던 연구실 2,359곳도 lab_fields에 넣음 (중복으로 숨긴 곳 제외)
 --    학과가 뚜렷하면 기존 분류의 다수, 융합 학과 등 359곳은 연구 분야를 보고 한 곳씩 정함. 목록은 LCNEWFIELD
+
+-- 7) 10:00 확인분 엑셀 '교수_신규분' 247행 (숙명여대 218, 아주대 29)
+--    새로 추가 189명: labs 7-25789 ~ 7-25977 (숙명여대 161, 아주대 28). 분야도 lab_fields와 LCNEWFIELD에 넣음
+--    되돌리기: delete from labs where key ~ '^7-' and split_part(key,'-',2)::int between 25789 and 25977;
+--    이미 있던 58명은 빈칸만 채움: 연구 분야 30, 학과 15, 이메일 1건은 lab_enrichment의 method='user_xlsx_20261223_1000'
+--    숙명여대는 sm.ac.kr과 sookmyung.ac.kr을 함께 써서, 아이디가 같으면 같은 교수로 봄 (권우성 7-7427, 유석종 7-7368 등)
+--    이름만 같은 다른 교수: 박재민(한국어문학부·수학과), 임호선(화공생명공학부·의류학과)
+--    반영 뒤: labs 26,025행, 사이트에 표시 24,273곳
