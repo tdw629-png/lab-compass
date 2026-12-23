@@ -246,9 +246,12 @@ Deno.serve(async (req) => {
     const content = kind === "translation" ? sentences.map((en, i) => ({ idx: i + 1, en, ko: out.items[i]?.ko ?? "" }))
       : kind === "summary" ? { what: out.what, how: out.how, found: out.found } : out.items;
     if (!canSave) return json({ ok: true, kind, source: "ai", saved: false, content, model });
-    const { error } = await db.from("ai_results").upsert({ paper_id: paper.paper_id, kind, lang: "ko", content, model, prompt_version: version }, { onConflict: "paper_id,kind,lang,model,prompt_version" });
+    // 저장에 실패하면 한 번 더 시도하고, 그래도 안 되면 화면에 알릴 수 있게 save_failed를 함께 보냄
+    const save = () => db.from("ai_results").upsert({ paper_id: paper.paper_id, kind, lang: "ko", content, model, prompt_version: version }, { onConflict: "paper_id,kind,lang,model,prompt_version" });
+    let { error } = await save();
+    if (error) ({ error } = await save());
     if (error) console.error("ai_results upsert", error.message);
-    return json({ ok: true, kind, source: "ai", saved: !error, content, model });
+    return json({ ok: true, kind, source: "ai", saved: !error, save_failed: !!error, content, model });
   } catch (e) { return errorResponse(e); }
 });
 
