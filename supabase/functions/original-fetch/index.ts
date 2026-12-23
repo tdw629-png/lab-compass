@@ -80,10 +80,12 @@ Deno.serve(async (req) => {
       const list: Cand[] = known ? [{ url: known.url, source: known.source || "", oa: known.oa_status || "", license: known.license || "" }] : await candidates(kind, ident);
       for (const c of list) {
         const buf = await getPdf(c.url).catch(() => null); if (!buf) continue;
-        if (!known) await db.from("original_files").upsert({ id, url: c.url, size: buf.byteLength, sha256: await sha256hex(buf), ext: "pdf", kind, ident, source: c.source, oa_status: c.oa || null, license: c.license || null, found_at: new Date().toISOString() });
-        else if (Number(known.size) !== buf.byteLength) await db.from("original_files").update({ size: buf.byteLength, sha256: await sha256hex(buf) }).eq("id", id);
+        const { error: saveError } = !known ? await db.from("original_files").upsert({ id, url: c.url, size: buf.byteLength, sha256: await sha256hex(buf), ext: "pdf", kind, ident, source: c.source, oa_status: c.oa || null, license: c.license || null, found_at: new Date().toISOString() })
+          : Number(known.size) !== buf.byteLength ? await db.from("original_files").update({ size: buf.byteLength, sha256: await sha256hex(buf) }).eq("id", id) : { error: null };
+        // 파일 정보를 저장하지 못해도 받은 원문은 보여 주고, 원인은 기록으로 남김
+        if (saveError) console.error("original_files save", id, saveError.message);
         const total = await store(id, buf); await note(id, "ready", 200);
-        return json({ ok: true, total, source: c.source });
+        return json({ ok: true, total, source: c.source, saved: !saveError });
       }
       await note(id, "notfound"); return json({ ok: false, error: "no open copy" });
     } catch (e) { await note(id, "failed"); return json({ ok: false, error: String(e).slice(0, 200) }); }

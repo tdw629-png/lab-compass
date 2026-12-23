@@ -58,8 +58,9 @@ async function fillAbstract(paperId: string) {
     const item = ((await res.json()) as { message: CrItem }).message;
     const abstract = cleanText(item.abstract);
     if (!abstract) return json({ ok: false, error: "no_abstract", message: "Crossref에도 초록이 없어요. 원문 링크에서 확인해 주세요" }, 404);
-    await db.from("papers").update({ abstract, abstract_source: "crossref" }).eq("paper_id", paperId);
-    return json({ ok: true, source: "crossref", abstract });
+    const { error } = await db.from("papers").update({ abstract, abstract_source: "crossref" }).eq("paper_id", paperId);
+    if (error) console.error("papers abstract save", paperId, error.message); // 저장하지 못해도 찾은 초록은 돌려줌
+    return json({ ok: true, source: "crossref", saved: !error, abstract });
   } catch (e) {
     return json({ ok: false, error: e instanceof UpstreamError ? e.code : "upstream_error", message: FRIENDLY, fallback: true });
   }
