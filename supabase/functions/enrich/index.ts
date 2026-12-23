@@ -92,7 +92,8 @@ async function labsBatch(n: number, parts = 1, part = 0) {
         const want: Record<string, boolean> = { research_topic: lab.t, email: lab.e, department: lab.d };
         for (const [field, value] of Object.entries(got)) if (want[field]) rows.push({ lab_key: lab.key, field, value, source_url: t.u, method: "page-text" });
       }
-      if (rows.length) { const { error: e } = await db.from("lab_enrichment").upsert(rows); if (!e) { filled += rows.length; keys.push(...new Set(rows.map((x) => x.lab_key))); } }
+      if (rows.length) { const { error: e } = await db.from("lab_enrichment").upsert(rows); if (e) { console.error("lab_enrichment save", e.message); return; } // 확인 기록을 남기지 않아 다음에 다시 시도함
+        filled += rows.length; keys.push(...new Set(rows.map((x) => x.lab_key))); }
       pages++; await log("page", t.u, r.status, rows.length + " values");
     } catch (e) { await log("page", t.u, null, String(e)); }
   });
@@ -104,7 +105,7 @@ async function labsBatch(n: number, parts = 1, part = 0) {
 async function doiBatch(n: number) {
   const { data, error } = await db.rpc("enrich_doi_targets", { n }); if (error) throw error;
   const dois = (data || []).map((x: { doi: string }) => x.doi).filter((d: string) => d && !/[|,]/.test(d));
-  let found = 0, limited = false;
+  let found = 0, limited = false, failed = 0;
   const groups: string[][] = []; for (let i = 0; i < dois.length; i += 50) groups.push(dois.slice(i, i + 50));
   await pool(groups, 1, async (g) => {
     if (limited) return;
@@ -114,12 +115,16 @@ async function doiBatch(n: number) {
       if (r.status === 429) { await r.body?.cancel(); limited = true; return; }
       if (!r.ok) { for (const d of g) await log("doi", d, r.status); return; }
       const o = await r.json(); const rows = (o.results || []).map((w: any) => ({ doi: String(w.doi || "").replace(/^https?:\/\/doi\.org\//i, "").toLowerCase(), openalex_id: String(w.id || "").split("/").pop(), title: String(w.title || "").slice(0, 500), cited_by: w.cited_by_count ?? null }));
-      if (rows.length) { await db.from("paper_metrics").upsert(rows); found += rows.length; }
+      if (rows.length) {
+        const { error: e } = await db.from("paper_metrics").upsert(rows);
+        if (e) { console.error("paper_metrics save", e.message); failed += rows.length; return; } // 확인 기록을 남기지 않아 다음에 다시 시도함
+        found += rows.length;
+      }
       const hit = new Set(rows.map((x: any) => x.doi));
       await db.from("enrich_log").upsert(g.map((d) => ({ kind: "doi", target: d, http_status: r.status, note: hit.has(d) ? "found" : "not in openalex", checked_at: new Date().toISOString() })));
     } catch (e) { for (const d of g) await log("doi", d, null, String(e)); }
   });
-  return { dois: limited ? -1 : dois.length, found, limited };
+  return { dois: limited ? -1 : dois.length, found, limited, failed };
 }
 
 // ---------- 자료가 적은 학교의 연구자 (OpenAlex) ----------
@@ -132,7 +137,7 @@ async function authorsFor(univ: string) {
     const ar = await fetch(`https://api.openalex.org/authors?per-page=100&sort=works_count:desc&filter=last_known_institutions.id:${id},works_count:>2`, { headers: UA, signal: AbortSignal.timeout(20000) });
     const list = (await ar.json()).results || [];
     const rows = list.map((a: any) => ({ openalex_author_id: String(a.id).split("/").pop(), university: univ, name: String(a.display_name || "").slice(0, 120), orcid: a.orcid ? String(a.orcid).split("/").pop() : null, works_count: a.works_count ?? null, cited_by: a.cited_by_count ?? null, topics: (a.topics || []).slice(0, 3).map((t: any) => t.display_name).join(" / ").slice(0, 300), institution: String(inst.display_name || "").slice(0, 200) }));
-    if (rows.length) await db.from("research_candidates").upsert(rows);
+    if (rows.length) { const { error: e } = await db.from("research_candidates").upsert(rows); if (e) throw new Error("save failed: " + e.message); }
     await log("univ", univ, ar.status, rows.length + " authors · " + inst.display_name);
     return rows.length;
   } catch (e) { await log("univ", univ, null, String(e)); return 0; }
@@ -148,7 +153,8 @@ async function patentFor(id: string) {
     const h = await r.text();
     const status = /itemprop="status"[^>]*>([^<]+)</i.exec(h)?.[1]?.trim() || /itemprop="legalStatusIfi"[^>]*>\s*<span[^>]*>([^<]+)</i.exec(h)?.[1]?.trim() || null;
     const events = [...h.matchAll(/<time itemprop="date"[^>]*>([^<]+)<\/time>[\s\S]{0,400}?itemprop="title"[^>]*>([^<]+)</gi)].slice(0, 12).map((m) => m[1] + " " + m[2].trim()).join(" | ");
-    await db.from("patent_status").upsert({ patent_id: id, status, events: events.slice(0, 2000), source_url: u });
+    const { error: e } = await db.from("patent_status").upsert({ patent_id: id, status, events: events.slice(0, 2000), source_url: u });
+    if (e) { console.error("patent_status save", id, e.message); return 0; } // 확인 기록을 남기지 않아 다음에 다시 시도함
     await log("patent", id, r.status, status || "no status");
     return status ? 1 : 0;
   } catch (e) { await log("patent", id, null, String(e)); return 0; }

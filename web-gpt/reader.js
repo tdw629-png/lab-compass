@@ -1394,19 +1394,19 @@ function orgForm() {
         </label>
         ${select('degree','지원 과정',['석사과정','박사과정','석·박사 통합과정','학부연구생','연구 인턴'])}
         ${select('tone','메일 문체',['정중하게','간결하게'])}
-        <label class="org-field">이름<input value="${orgText(c.name)}" placeholder="이름" oninput="state.contact.name=this.value"></label>
-        <label class="org-field">소속·전공<input value="${orgText(c.major)}" placeholder="소속 학교와 전공" oninput="state.contact.major=this.value"></label>
+        <label class="org-field">이름<input maxlength="100" value="${orgText(c.name)}" placeholder="이름" oninput="state.contact.name=this.value"></label>
+        <label class="org-field">소속·전공<input maxlength="100" value="${orgText(c.major)}" placeholder="소속 학교와 전공" oninput="state.contact.major=this.value"></label>
         <label class="org-field org-wide">관심 연구 주제
-          <input data-key="${orgText(p.key)}" value="${orgText(d.topic)}" placeholder="${orgText(p.topic || '관심 있는 연구 주제')}" oninput="orgDraftFor(this.dataset.key).topic=this.value">
+          <input maxlength="200" data-key="${orgText(p.key)}" value="${orgText(d.topic)}" placeholder="${orgText(p.topic || '관심 있는 연구 주제')}" oninput="orgDraftFor(this.dataset.key).topic=this.value">
         </label>
         <label class="org-field org-wide">관련 연구 경험
-          <textarea rows="3" placeholder="맡은 역할과 연구 결과를 한두 문장으로 써 주세요." oninput="state.contact.experience=this.value">${orgText(c.experience)}</textarea>
+          <textarea rows="3" maxlength="2000" placeholder="맡은 역할과 연구 결과를 한두 문장으로 써 주세요." oninput="state.contact.experience=this.value">${orgText(c.experience)}</textarea>
         </label>
         <button type="button" class="btn primary org-wide" data-key="${orgText(p.key)}" onclick="orgGenerate(this.dataset.key)">${ico('pen-line',16)}<span id="org-create-label">${d.text?'초안 다시 만들기':'초안 만들기'}</span></button>
       </div>
       <div class="org-preview">
         <label class="org-field">메일 초안
-          <textarea id="org-draft" data-key="${orgText(p.key)}" rows="13" placeholder="초안을 만든 뒤 대괄호로 표시된 내용을 채워 주세요." oninput="orgDraftFor(this.dataset.key).text=this.value">${orgText(d.text)}</textarea>
+          <textarea id="org-draft" maxlength="5000" data-key="${orgText(p.key)}" rows="13" placeholder="초안을 만든 뒤 대괄호로 표시된 내용을 채워 주세요." oninput="orgDraftFor(this.dataset.key).text=this.value">${orgText(d.text)}</textarea>
         </label>
         <button type="button" class="btn" onclick="orgCopy()">${ico('copy',16)}초안 복사</button>
       </div>
