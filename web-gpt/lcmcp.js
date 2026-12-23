@@ -39,10 +39,18 @@
     throw Error('DB 응답을 읽지 못했어요');
   }
 
+  // 첫 응답 전에는 사용자가 연결을 허용하는 중일 수 있어 기다리고, 한 번 연결된 뒤에는 30초까지만 기다림
+  let linked; const firstOk = new Promise(ok => { linked = ok; });
+  function limited(p) {
+    let timer, done = false;
+    const late = new Promise((_, no) => firstOk.then(() => { if (!done) timer = setTimeout(() => no(Object.assign(Error('DB 응답이 늦어지고 있어요'), { code: 'timeout' })), 30000); }));
+    return Promise.race([p, late]).finally(() => { done = true; clearTimeout(timer); });
+  }
   async function sql(query) {
     const m = await mcp();
     if (!m) throw Object.assign(Error('Supabase 커넥터를 쓸 수 없어요'), { code: 'no_mcp' });
-    return parsePayload(await m.callTool('Supabase', 'execute_sql', { project_id: PID, query }));
+    const out = parsePayload(await limited(m.callTool('Supabase', 'execute_sql', { project_id: PID, query })));
+    linked(); return out;
   }
 
   /* 일반 웹사이트(공개 배포)에서는 Claude 커넥터가 없으므로, 공개용 키로 DB의 읽기 전용 함수 lc_api만 부릅니다. */
@@ -375,7 +383,7 @@
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
     if (!r.ok || !d?.ok) throw Object.assign(Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.'), { busy: r.status === 429 || r.status >= 500 });
     const tidy = t => String(t).replace(/전[离離]/g, '전리'); // 모델이 한자를 섞어 쓴 것을 확인한 표현
-    if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); return out; }
+    if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); if (d.save_failed) note('답변은 만들었지만 저장하지 못했어요. 다음에 열면 새로 만들어요.'); return out; }
     return { answer: tidy(d.answer), general: d.general ? tidy(d.general) : '', found: d.found,
       evidence: (d.evidence || []).map(e => ({ ...e, ...(extra.passages?.[e.passage] || {}) })) };
   }
