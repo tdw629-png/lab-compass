@@ -535,7 +535,7 @@ function rankBrowse(){
  '<div class="rank-count"><p>6개교 수록 실적 기준 · '+(n?'순위 산정 '+fmt(n)+'곳':'산정 대상 없음')+(keys.length>n?' · 보류 '+fmt(keys.length-n)+'곳':'')+'</p>'+methodBox()+'</div>'+viewCoverage
 }
 function topLabs(f){
- const keys=rankKeys.filter(k=>!f||discipline(k)[0]===f).sort(rankOrder);
+ const keys=rankKeys.filter(k=>!board.skip[k]&&(!f||discipline(k)[0]===f)).sort(rankOrder);
  return {keys,count:keys.filter(k=>figures(k)?.rank).length}
 }
 function fieldHome(f){
@@ -1639,7 +1639,8 @@ function hydrateTiles(root){
 }
 function stripTags(s){
  if(!s)return '';
- return String(s).replace(/<[^>]*>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/&#(\d+);/g,(_,x)=>String.fromCharCode(+x)).replace(/\s+/g,' ').trim().replace(/^Abstract\s*/i,'').slice(0,12500)
+ /* 태그 모양만 지움. "p < 0.05"처럼 부등호로 쓴 <는 남김 */
+ return String(s).replace(/<!--[\s\S]*?-->|<\/?[a-zA-Z][\w:.-]*(?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))*\s*\/?>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/&#(\d+);/g,(_,x)=>String.fromCharCode(+x)).replace(/\s+/g,' ').trim().replace(/^Abstract\s*/i,'').slice(0,12500)
 }
 function wordsOf(p){
  const skip=new Set('title the that from based role using induced analysis novel through effects effect during with this into study korea south review using human patients case report 대한 연구 이용한 미치는 효과 영향'.split(' '));
