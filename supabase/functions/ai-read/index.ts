@@ -110,7 +110,7 @@ async function callGemini(prompt: string, model: string): Promise<unknown> {
 }
 // 모델이 "교훈을탕으로"(글자 누락), "전離"(한자 섞임)로 쓰는 일이 반복돼 고쳐 줌
 function fixKorean(v: any): any {
-  if (typeof v === "string") return v.replace(/([을를])\s*탕으로/g, "$1 바탕으로").replace(/전[離离]/g, "전리").replace(/생묽학/g, "생물학");
+  if (typeof v === "string") return v.replace(/([을를])\s*탕으로/g, "$1 바탕으로").replace(/전[离離]/g, "전리").replace(/생묽학/g, "생물학");
   if (Array.isArray(v)) return v.map(fixKorean);
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fixKorean(x)]));
   return v;
@@ -254,4 +254,3 @@ Deno.serve(async (req) => {
     return json({ ok: true, kind, source: "ai", saved: !error, save_failed: !!error, content, model });
   } catch (e) { return errorResponse(e); }
 });
-
