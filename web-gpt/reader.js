@@ -810,7 +810,7 @@ function latestDetail(k){
 }
 
 const labCount=()=>{if(!T[7]||!T[11])return rankKeys.length;let c=0;for(const t of [7,11])for(let j=0;j<T[t].length;j++)if(!board.skip[t+'-'+j])c++;return c};
-const num=(rt)=>rt==='labs'?labCount():groups[rt].reduce((n,t)=>n+META[t].count,0);
+const num=(rt)=>rt==='labs'?labCount():groups[rt].reduce((n,t)=>n+(t===7?labCount():t===11?0:META[t].count),0);
 function options(arr,value){return arr.map(x=>{const [v,k]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(v)+'" '+(v==value?'selected':'')+'>'+esc(k)+'</option>'}).join('')}
 function doSearch(e){
  e.preventDefault();const q=$('q').value.trim(),rt=$('scope').value;
