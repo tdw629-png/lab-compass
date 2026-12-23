@@ -214,11 +214,16 @@ Deno.serve(async (req) => {
     if (!passages.length) return json({ ok: false, error: "no_source", message: "이 연구실은 연결된 자료가 없어 AI가 읽을 수 없어요" }, 422);
     return await answer(req, "lab", "학생이 보고 있는 연구실", passages, p.question, history);
   }
-  const { data: row } = await db.from("papers").select("paper_id, title, abstract").eq("paper_id", paperId).maybeSingle();
+  const readPaper = () => db.from("papers").select("paper_id, title, abstract").eq("paper_id", paperId).maybeSingle();
+  let { data: row, error: readError } = await readPaper();
+  if (readError) ({ data: row, error: readError } = await readPaper());
+  if (readError) console.error("papers read", paperId, readError.message);
   // DB에 초록이 없으면 화면이 공개 색인에서 가져온 초록을 씀. 결과는 글의 지문과 함께 저장함
   const sent = (p.abstract ?? "").trim();
   const fromPage = !row?.abstract && sent.length >= 60;
   if (fromPage && sent.length > MAX_ABSTRACT) return json({ ok: false, error: "too_long", message: "초록이 너무 길어요" }, 400);
+  // DB를 읽지 못한 것을 "논문이 없다"고 잘못 알리지 않음 (화면이 초록을 보냈으면 그것으로 답함)
+  if (readError && !fromPage) return json({ ok: false, error: "db_unavailable", message: "지금 자료를 읽지 못했어요. 잠시 후 다시 시도해 주세요" }, 503);
   if (!row && !fromPage) return json({ ok: false, error: "not_found", message: "저장된 논문이 없어요" }, 404);
   const paper = { paper_id: paperId, title: (row?.title ?? p.title ?? "").slice(0, 300), abstract: maskPersonal(row?.abstract ?? (fromPage ? sent : "")) };
   if (!paper.abstract) return json({ ok: false, error: "no_abstract", message: "이 논문은 초록이 없어 AI 읽기를 할 수 없어요. 원문 링크에서 확인해 주세요" }, 422);
@@ -231,7 +236,8 @@ Deno.serve(async (req) => {
   const canSave = !fromPage || !!row;
   const version = fromPage ? `${PROMPT_VERSION}:${await fingerprint(paper.title + "\n" + paper.abstract)}` : PROMPT_VERSION;
   // 요약·번역·사전 지식·용어: 같은 프롬프트 버전의 캐시 먼저 (이전 버전 결과는 지우지 않고 남김)
-  const { data: cached } = !canSave ? { data: null } : await db.from("ai_results").select("content, model, created_at").eq("paper_id", paper.paper_id).eq("kind", kind).eq("lang", "ko").eq("prompt_version", version).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: cached, error: cacheError } = !canSave ? { data: null, error: null } : await db.from("ai_results").select("content, model, created_at").eq("paper_id", paper.paper_id).eq("kind", kind).eq("lang", "ko").eq("prompt_version", version).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (cacheError) console.error("ai_results read", cacheError.message); // 저장본을 읽지 못하면 새로 만듦
   if (cached) return json({ ok: true, kind, source: "cache", saved: true, content: cached.content, model: cached.model, created_at: cached.created_at });
 
   const blocked = await allow(req, kind); if (blocked) return blocked;
