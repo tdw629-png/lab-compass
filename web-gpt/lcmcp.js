@@ -184,7 +184,7 @@
   /* ---- 미리 찾은 공개(OA) 원문 표시 ----
      DB research_oa_index: 표마다 행 순서대로 '1' 공개 원문 있음, '0' 없음, '-' 미확인.
      연구 성과 화면에서 한 번 받아 6시간 보관합니다. */
-  const OKEY = () => new Request(location.origin + '/__lcdb/oa/v2');
+  const OKEY = () => new Request(location.origin + '/__lcdb/oa/v3');
   let oaP, oaMem = null;
   // 공개 원문이 있는 행 번호만 받음(약 7만 글자). 브라우저에 7일 보관, 지나면 저장본을 쓰면서 뒤에서 새로 받음
   async function oaFetch() {
