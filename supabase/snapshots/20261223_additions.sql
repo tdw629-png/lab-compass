@@ -4,7 +4,7 @@
 --      덕성여대 114, 인제대 54, 동원과학기술대 46, 신안산대 42, 서강대 16
 --    덕성여대 김영미(영어영문학전공, 7-25788)는 약학대학 김영미(7-4592)와 다른 사람이라 따로 추가
 --    연구 분야에서 임용 연월, 링크, 학위 표기를 뺌. 학과가 여러 개면 ' · '로 이어 적음
---    분야(lab_fields)는 아직 분류하지 않음
+--    분야는 5) 참고
 --    되돌리기: delete from labs where key ~ '^7-' and split_part(key,'-',2)::int between 25517 and 25788;
 -- 2) 이미 있던 교수 115명: 빈칸만 채움 (기존 값은 바꾸지 않음)
 --    연구 분야 36, 이메일 21, 학과 7건은 lab_enrichment의 method='user_csv_20261223'
@@ -17,3 +17,6 @@ update public.labs set department='전자공학과', raw=jsonb_set(raw,'{2}','"�
 update public.labs set duplicate_of='7-5587'
  where key='7-5586' and university='서강대학교' and name='이승엽' and duplicate_of is null;
 -- 반영 뒤: labs 25,836행, 사이트에 표시 24,084곳
+-- 5) 분야: 추가한 272명과 3)의 3명을 lab_fields에 넣음 (연구 분야 우선, 없으면 소속 학과 기준)
+--    목록은 web-gpt/reader.js의 LCNEWFIELD와 같음 (사이트 번호는 0부터, lab_fields.grp는 1부터)
+--    2026-12-21~22에 추가한 연구실(7-23158 ~ 7-25516)은 아직 분류하지 않음
