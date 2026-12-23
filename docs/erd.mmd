@@ -1,9 +1,14 @@
 erDiagram
   labs ||--o{ lab_items : "lab_key"
-  lab_items }o--|| papers : "item_key = paper_id"
-  lab_items }o--|| patents : "item_key = row_key"
-  lab_items }o--|| projects : "item_key = row_key"
-  lab_items }o--|| notices : "item_key = key"
+  labs ||--o{ lab_patent_candidates : "lab_key"
+  lab_patent_candidates }o--|| patents : "patent_key"
+  lab_items }o--|| papers : "paper_id"
+  lab_items }o--|| patents : "patent_key"
+  lab_items }o--|| projects : "project_key"
+  lab_items }o--|| notices : "notice_key"
+  schools ||--o{ labs : "school_key"
+  schools ||--o{ notices : "school_key"
+  labs |o--o{ labs : "duplicate_of"
   papers ||--o{ ai_results : "paper_id"
   professors ||--o{ professor_papers : "author_id"
   papers ||--o{ professor_papers : "paper_id"
@@ -17,7 +22,8 @@ erDiagram
     text research_topic
     text email
     jsonb site_metrics
-    text duplicate_of
+    text duplicate_of FK
+    text school_key FK
     jsonb raw
   }
   lab_items {
@@ -75,7 +81,20 @@ erDiagram
     text kind PK "summary·translation·prerequisites·glossary"
     text lang PK
     jsonb content
-    text model
+    text model PK
+    text prompt_version PK "v4"
+  }
+  lab_patent_candidates {
+    text lab_key PK,FK
+    text patent_key PK,FK
+    text basis
+    timestamptz created_at
+  }
+  ai_usage {
+    bigint id PK
+    text ip "호출 제한용, 2일 지난 기록은 다음 호출 때 삭제"
+    text kind
+    timestamptz at
   }
   professors {
     text author_id PK "Semantic Scholar"
