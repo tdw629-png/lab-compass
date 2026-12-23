@@ -50,9 +50,15 @@
   async function rpc(op, a) {
     const c = window.LC_SUPABASE;
     if (!c?.url || !c?.key) throw Object.assign(Error('DB 설정이 없어요'), { code: 'no_mcp' });
-    const r = await fetch(c.url + '/rest/v1/rpc/lc_api', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ op, a: a || {} }) });
+    // 10초 안에 응답이 시작되지 않거나, 시작된 뒤 30초 안에 다 받지 못하면 그만 기다림 (부르는 쪽이 내장 자료로 대체)
+    const ctl = new AbortController(); let timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+    const r = await fetch(c.url + '/rest/v1/rpc/lc_api', { method: 'POST', signal: ctl.signal, headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ op, a: a || {} }) });
     if (!r.ok) throw Error('DB 오류 ' + r.status);
-    return r.json();
+    clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 30000);
+    return await r.json();
+    } catch (e) { throw ctl.signal.aborted ? Object.assign(Error('DB 응답이 늦어지고 있어요'), { code: 'timeout' }) : e; }
+    finally { clearTimeout(timer); }
   }
   const q = (op, a, sqlText) => PUBLIC ? rpc(op, a) : sql(sqlText);
 
@@ -76,7 +82,7 @@
         const qs = `select coalesce(jsonb_agg(raw order by ${idx}),'[]'::jsonb) as r, count(*)::int as n from ${tbl} where ${col} like '${t}-%' and ${idx} between ${a} and ${b}`;
         let res;
         const run = () => q('rows', { t, a, b }, qs);
-        try { res = await run(); } catch (e) { if (e.code === 'no_mcp') throw e; res = await run(); }
+        try { res = await run(); } catch (e) { if (e.code === 'no_mcp' || e.code === 'timeout') throw e; res = await run(); }
         const r = res?.[0]?.r, list = typeof r === 'string' ? JSON.parse(r) : r;
         if (!Array.isArray(list) || list.length !== b - a + 1) throw Error(t + '번 표 ' + a + '행부터 행 수 불일치');
         return list;
@@ -266,6 +272,7 @@
       clearTimeout(noteTimer); noteTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
     } catch { try { typeof toast === 'function' ? toast(m) : console.warn(m); } catch {} }
   };
+  window.LCNOTE = note;
   async function save(data, filename) {
     if (PUBLIC) {
       try { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename; a.dataset.lcDirect = '1'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; }

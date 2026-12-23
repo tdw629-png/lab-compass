@@ -233,7 +233,7 @@ async function dbRows(t){
   const cached=await dbCached(t);
   if(cached){LCDB.source[t]='supabase-cache';lcDbStatus();dbFetch(t).catch(()=>{});return cached}  // 저장본을 바로 쓰고 뒤에서 갱신
   const t0=Date.now();let rows;
-  try{rows=await dbFetch(t)}catch(e){if(e.code==='no_mcp'||Date.now()-t0>20000)throw e;rows=await dbFetch(t)}  // 일시적 실패는 한 번 더
+  try{rows=await dbFetch(t)}catch(e){if(e.code==='no_mcp'||e.code==='timeout'||Date.now()-t0>20000)throw e;rows=await dbFetch(t)}  // 일시적 실패는 한 번 더
   LCDB.source[t]='supabase';lcDbStatus();return rows
  }catch(e){
   LCDB.source[t]='bin';LCDB.err=e.message||'';lcDbStatus();
@@ -275,6 +275,11 @@ async function fetchKeys(keys){
  if(bigKeys.length)Object.assign(mem,await send({page:++rpcN,keys:bigKeys}))
 }
 function savePrefs(){try{for(const k of ['saved','compare','dark','notes','view'])localStorage.setItem('lc2_'+k,JSON.stringify(state[k]))}catch{toast('브라우저 설정으로 인해 이 창에서만 변경 사항이 유지됩니다.')}}
+/* 열린 창에 가려지지 않는 안내 */
+const notify=m=>window.LCNOTE?window.LCNOTE(m):toast(m);
+addEventListener('offline',()=>notify('인터넷 연결이 끊겼어요. 이미 받은 자료만 볼 수 있어요.'));addEventListener('online',()=>notify('인터넷에 다시 연결됐어요.'));
+let storeWarned=false;
+const storeFail=()=>{if(storeWarned)return;storeWarned=true;notify('브라우저 저장 공간을 쓸 수 없어 AI 대화와 최근 본 논문이 저장되지 않아요. 창을 닫으면 사라져요.')};
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('up');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('up'),2200)}
 function setup(){
  for(const n of [669,678,712,714,715,723,948,949]){
@@ -357,7 +362,7 @@ function readRoute(){
  closeViewer();
  const [path,params]=location.hash.slice(1).split('?'),s=new URLSearchParams(params||'');
  state.route=Object.hasOwn(categories,path)||['home','saved','compare','study'].includes(path)?path:'home';
- active={};for(let key of ['q','school','region','field','type','from','to','paper','kind','sort','flag','named','email','notice','term','sheet','agency','status','campus','degree','limit','group','major','alias','rated','added','nohistory','original'])active[key]=s.get(key)||'';
+ active={};for(let key of ['q','school','region','field','type','from','to','paper','kind','sort','flag','named','email','notice','term','sheet','agency','status','campus','degree','limit','group','major','alias','rated','added','nohistory','original'])active[key]=(s.get(key)||'').slice(0,200);
  active.page=Math.max(1,parseInt(s.get('page'))||1);
  if(!Object.hasOwn(board.names,active.group))active.group='';if(active.major&&!board.groups[+active.major-1])active.major='';
  if(!groups[state.route]?.includes(+active.sheet))active.sheet='';
@@ -821,7 +826,7 @@ function searchBar(){
  const r=state.route==='home'?'labs':state.route,large=false,name=r==='labs'?'연구실 찾기':categories[r],other=['papers','patents','projects','work_all'].includes(r)?'연구 성과':['admit','notices','seasons','recruit_all'].includes(r)?'모집 일정':['schools','ust','school_all'].includes(r)?'대학·UST':r==='lab_all'?'연구실 찾기':name;
  const suggestions=['문예창작','심리학','교육','디자인','인공지능'];
  const prompt=({labs:'대학, 교수, 전공 또는 연구 주제',papers:'논문 제목, 한글 저자명, DOI, PMID',patents:'발명 명칭, 발명자, 출원·공개·등록번호',notices:'연구실, 교수, 모집 공고',admit:'학교, 전형, 과정',schools:'학교명, 지역, 캠퍼스',projects:'과제명, 연구 기관, 교수명',lab_all:'대학, 교수, 전공 또는 연구 주제',school_all:'학교명, 지역, UST 스쿨',work_all:'논문·특허·과제 제목, 저자, 번호',recruit_all:'연구실, 학교, 모집 공고'})[r]||'검색어를 입력하세요';
- const form=`<form class="qbar" role="search" onsubmit="doSearch(event)"><select id="scope" aria-label="검색 범위">${options(Object.entries(TOTALS.includes(r)?{[r]:'전체 자료',...choices}:choices),r==='papers'&&active.field==='author'?'byname':r)}</select><input type="search" id="q" name="q" aria-label="검색어" autocomplete="off" value="${esc(active.q)}" placeholder="${window.innerWidth<=900?'검색어 입력':prompt}"><button type="submit" class="btn primary" aria-label="검색">${ico('search',22)}<span>검색</span></button></form>`;
+ const form=`<form class="qbar" role="search" onsubmit="doSearch(event)"><select id="scope" aria-label="검색 범위">${options(Object.entries(TOTALS.includes(r)?{[r]:'전체 자료',...choices}:choices),r==='papers'&&active.field==='author'?'byname':r)}</select><input type="search" id="q" name="q" maxlength="200" aria-label="검색어" autocomplete="off" value="${esc(active.q)}" placeholder="${window.innerWidth<=900?'검색어 입력':prompt}"><button type="submit" class="btn primary" aria-label="검색">${ico('search',22)}<span>검색</span></button></form>`;
  if(state.route==='home')return form;return large?`<section class="hero"><div class="illustration" aria-hidden="true">${ART}</div><div class="intro"><h1>전국 연구실 찾기</h1>${form}<div class="examples"><span>추천 검색어</span>${suggestions.map(q=>'<button onclick="go(\'labs\',this.textContent)">'+q+'</button>').join('')}</div></div></section>`:`<section class="subhead"><h1>${other}</h1>${form}</section>`
 }
 
@@ -1308,8 +1313,8 @@ async function lcBackupLoad(file){
   const ok=k=>typeof k==='string'&&/^\d{1,3}-\d{1,7}$/.test(k);
   const add=(cur,list,max)=>[...new Set([...cur,...(Array.isArray(list)?list.filter(ok):[])])].slice(0,max);
   state.saved=add(state.saved,d.saved,1000);state.compare=add(state.compare,d.compare,3);
-  if(d.notes&&typeof d.notes==='object')for(const [k,v] of Object.entries(d.notes))if(ok(k)&&typeof v==='string'&&!state.notes[k])state.notes[k]=v.slice(0,5000);
-  savePrefs();toast('백업을 불러왔어요. 저장한 연구실 '+state.saved.length+'곳');paint();
+  let cut=0;if(d.notes&&typeof d.notes==='object')for(const [k,v] of Object.entries(d.notes))if(ok(k)&&typeof v==='string'&&!state.notes[k]){if(v.length>5000)cut++;state.notes[k]=v.slice(0,5000)}
+  savePrefs();toast('백업을 불러왔어요. 저장한 연구실 '+state.saved.length+'곳'+(cut?' · 5,000자를 넘는 메모 '+cut+'개는 앞부분만 가져왔어요':''));paint();
  }catch(e){toast(e.message||'백업 파일을 읽지 못했어요.')}
 }
 function renderSaved() {
@@ -1327,7 +1332,7 @@ function renderSaved() {
         </div>
         ${p.topic ? `<p class="org-topic">${orgText(p.topic)}</p>` : ''}
         <label class="org-field org-memo"><span>${ico('pen-line',14)}메모</span>
-          <textarea rows="3" data-key="${orgText(p.key)}" aria-label="${orgText(orgLabel(p))} 메모" placeholder="읽어 볼 논문, 면담 일정, 궁금한 점을 남겨 두세요."
+          <textarea rows="3" maxlength="5000" data-key="${orgText(p.key)}" aria-label="${orgText(orgLabel(p))} 메모" placeholder="읽어 볼 논문, 면담 일정, 궁금한 점을 남겨 두세요."
             oninput="state.notes[this.dataset.key]=this.value; savePrefs()">${orgText(state.notes[p.key])}</textarea>
         </label>
         ${orgActions(p,false)}
@@ -1731,7 +1736,7 @@ function refreshPaper(p){
  if($('insertAbs'))$('insertAbs').hidden=!!(p.sum||p.abstract||p.retracted);
 }
 async function retryPaper(){const p=pData(stack.at(-1).k);p.done=false;refreshPaper(p);await enrich(p,true)}
-function pasteAbs(ev){ev.preventDefault();const p=pData(stack.at(-1).k),v=ev.target.elements.abstract.value.trim();if(!v)return;p.abstract=v;p.abstractSource='직접 입력한';refreshPaper(p)}
+function pasteAbs(ev){ev.preventDefault();const p=pData(stack.at(-1).k),v=ev.target.elements.abstract.value.trim();if(!v){notify('초록을 입력해 주세요.');ev.target.elements.abstract.focus();return}p.abstract=v;p.abstractSource='직접 입력한';refreshPaper(p);if(v.length>6000)notify('초록을 반영했어요. AI는 앞 6,000자까지만 읽어요.')}
 function nextPapers(p){
  if(!p.recs)p.recs=similarTo(p.k).catch(e=>{p.recs=null;throw e});
  return p.recs
@@ -1753,7 +1758,7 @@ function displayPaper(k,y){
  <section class="readMetrics" id="readMetrics"></section><p class="hint" id="readNote"></p>
  <h3 id="readHeading">연구 내용</h3><div id="readBody"></div>
  <button id="requestAbs" class="btn" hidden onclick="bringAbstract()">원문 초록도 읽기</button><details id="fullAbs" hidden><summary id="originalProvider"></summary><p id="originalText"></p></details><button id="readRetry" class="btn" onclick="retryPaper()" hidden>초록·인용 수 다시 조회</button>
- <details id="insertAbs" hidden><summary>초록 직접 입력</summary><form onsubmit="pasteAbs(event)"><textarea name="abstract" aria-label="초록 붙여넣기" placeholder="논문 초록을 붙여 넣으세요. 이 창에서만 사용합니다." required maxlength="20000"></textarea><button class="btn">초록 반영</button></form></details>
+ <details id="insertAbs" hidden><summary>초록 직접 입력</summary><form onsubmit="pasteAbs(event)"><textarea name="abstract" aria-label="초록 붙여넣기" placeholder="논문 초록을 붙여 넣으세요. 이 창에서만 사용합니다." required maxlength="20000"></textarea><small class="muted">AI는 앞 6,000자까지만 읽어요.</small><button class="btn">초록 반영</button></form></details>
  <details class="readMore"><summary>서지·요약에 질문하기${window.LCAI?'':' · 기기 AI'}</summary>${askPanel(k)}</details>
  <h3>주제가 비슷한 논문</h3><p class="hint">아래 추천은 다른 연구실의 논문도 포함합니다. 제목에 공통으로 쓰인 핵심어와 희소성, 학술지 일치를 기준으로 최대 3편을 추천합니다.</p><div id="relatedRead">관련 연구를 찾고 있어요.</div>
  ${expanded.length?'<h3>연결된 교수·연구실</h3><div class="records">'+expanded.flatMap(([,keys])=>keys.map(x=>record(x))).join('')+'</div>':''}
@@ -1788,7 +1793,7 @@ if(!Array.isArray(recentKeys))recentKeys=[];
 recentKeys=recentKeys.filter(k=>typeof k==='string'&&/^\d+-\d+$/.test(k)&&isPaper(k)&&Number(k.split('-')[1])<META[Number(k.split('-')[0])]?.count).slice(0,6);
 function rememberPaper(k){
  recentKeys=[k,...recentKeys.filter(i=>i!==k)].slice(0,6);
- try{localStorage.setItem('lc2_papers',JSON.stringify(recentKeys))}catch{}
+ try{localStorage.setItem('lc2_papers',JSON.stringify(recentKeys))}catch{storeFail()}
 }
 function clearPapers(){recentKeys=[];try{localStorage.removeItem('lc2_papers')}catch{}refreshHome()}
 function showGroup(k,ic){
@@ -3030,7 +3035,7 @@ const TalkStore=(()=>{
  return {get:id=>(load()[id]?.rows||[]).map(r=>({...r})),
   set(id,rows){load();if(rows.length)all[id]={at:Date.now(),rows:rows.slice(-8)};else if(!all[id])return;else delete all[id];
    const ids=Object.keys(all);if(ids.length>40)ids.sort((a,b)=>all[a].at-all[b].at).slice(0,ids.length-40).forEach(x=>delete all[x]);
-   try{localStorage.setItem(KEY,JSON.stringify(all))}catch{}}}
+   try{localStorage.setItem(KEY,JSON.stringify(all))}catch{storeFail()}}}
 })();
 const keepRow=({q,answer,general,why,evidence,mode,ref})=>({q,answer,general,why,evidence,mode,ref});
 let activeAsk=null;
@@ -5513,7 +5518,7 @@ function talk(){
  <div id="nbHistory">${rows.map(qaBody).join('')}</div>
  <div class="nbExamples">${prompts.map((q,i)=>`<button onclick="Desk.setQ(this.textContent)">${q}</button>`).join('')}</div>
  <div id="nbError" role="status"></div>
- <form class="nbForm" novalidate onsubmit="event.preventDefault();Desk.ask()"><textarea id="nbQuestion" aria-label="선택한 자료에 질문" rows="2" maxlength="650" required oninput="Desk.write(this.value)" placeholder="선택한 자료에서 궁금한 점을 적어 주세요">${esc(draft)}</textarea><button class="nbBtn nbActive" id="nbAsk">${gem?connected?'질문하기':'Gemini 연결':srv?'질문하기':'찾기'}</button>${action('중지','cancel()','','id="nbAbort" hidden')}</form>
+ <form class="nbForm" novalidate onsubmit="event.preventDefault();Desk.ask()"><textarea id="nbQuestion" aria-label="선택한 자료에 질문" rows="2" maxlength="500" required oninput="Desk.write(this.value)" placeholder="선택한 자료에서 궁금한 점을 적어 주세요">${esc(draft)}</textarea><button class="nbBtn nbActive" id="nbAsk">${gem?connected?'질문하기':'Gemini 연결':srv?'질문하기':'찾기'}</button>${action('중지','cancel()','','id="nbAbort" hidden')}</form>
  <p class="nbSmall">${gem?'질문과 관련 발췌를 Google에 보냅니다. AI의 답변은 아래 인용을 눌러 확인하세요. 무료 서비스에는 미공개 자료나 개인정보를 입력하지 마세요.':srv?'논문 제목·초록, 선택한 자료의 관련 발췌와 질문을 Google에 보냅니다. 직접 추가한 파일은 보내기 전에 물어봅니다. 개인정보는 적지 마세요. AI가 잘못 답할 수 있으니 근거 문장을 확인하세요.':'발췌를 누르면 해당 자료의 원문 위치로 이동합니다.'}</p></div></div>`;
  if(gem&&!connected)el('nbQuestion').required=false;
  const h=el('nbHistory');h.scrollTop=h.scrollHeight;
