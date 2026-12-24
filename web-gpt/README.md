@@ -17,3 +17,9 @@ GPT로 만든 사이트(site-v15)의 화면 코드와 스타일을 그대로 쓰
 - 저장·인쇄: downloads 기능으로 저장, 인쇄 버튼은 PDF 저장으로 대체
 - 데이터: 사이트 전 자료를 DB에 적재(`research_tables`·`research_chunks`·`research_rows` 뷰). 직접 모은 자료는 Supabase Table Editor에서 `collect_1_labs` 등 보기를 CSV로 내보내 조사한 뒤, 결과 CSV(kind,target,field,value,source_url)를 `chatgpt_import`에 가져오면 자동 반영(결과: `collect_results`)
 - DB 구조: `supabase/snapshots/20261218_additions.sql`
+
+## 2026-12-24 첫 화면과 재방문 속도
+- PDF 도구를 reader.js에서 `pdf-lib.js`, `pdf-maps.js`로 분리. PDF를 처음 열 때만 받음 (내용을 바꾸면 reader.js 안의 `?v=` 값도 바꿀 것)
+- 첫 화면 그림을 `flask.webp`로 변환. 첫 자료(`data/0.b64.txt`)는 index.html에서 미리 받기 시작
+- 브라우저에 저장한 DB 자료는 6시간 동안 다시 받지 않음(reader.js의 `LCDB_FRESH`). 모집 공고(2, 3번 표)는 접속할 때마다 받음
+- 모의 시험(압축 전송 기준): 첫 방문 8,152KB → 4,457KB, 6시간 안 재방문의 DB 요청 15회 → 2회
