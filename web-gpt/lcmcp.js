@@ -40,7 +40,7 @@
   }
 
   // 첫 응답 전에는 사용자가 연결을 허용하는 중일 수 있어 기다리고, 한 번 연결된 뒤에는 30초까지만 기다림
-  let linked; const firstOk = new Promise(ok => { linked = ok; });
+  let markLinked; const firstOk = new Promise(ok => { markLinked = ok; });
   function limited(p) {
     let timer, done = false;
     const late = new Promise((_, no) => firstOk.then(() => { if (!done) timer = setTimeout(() => no(Object.assign(Error('DB 응답이 늦어지고 있어요'), { code: 'timeout' })), 30000); }));
@@ -50,22 +50,25 @@
     const m = await mcp();
     if (!m) throw Object.assign(Error('Supabase 커넥터를 쓸 수 없어요'), { code: 'no_mcp' });
     const out = parsePayload(await limited(m.callTool('Supabase', 'execute_sql', { project_id: PID, query })));
-    linked(); return out;
+    markLinked(); return out;
   }
 
   /* 일반 웹사이트(공개 배포)에서는 Claude 커넥터가 없으므로, 공개용 키로 DB의 읽기 전용 함수 lc_api만 부릅니다. */
   const PUBLIC = !window.claude?.use;
+  // 로그(log.js). 없거나 실패해도 기존 동작에 영향이 없음. 상태 코드와 처리 시간만 남기고 요청·응답 내용은 남기지 않음
+  const log = (event, opt) => { try { window.sendLog?.(event, opt); } catch {} };
+  const logApi = (source, code, t0) => log('api_error', { level: /^http_4/.test(code) ? 'warn' : 'error', source, code, duration: performance.now() - t0 });
   async function rpc(op, a) {
     const c = window.LC_SUPABASE;
     if (!c?.url || !c?.key) throw Object.assign(Error('DB 설정이 없어요'), { code: 'no_mcp' });
     // 10초 안에 응답이 시작되지 않거나, 시작된 뒤 30초 안에 다 받지 못하면 그만 기다림 (부르는 쪽이 내장 자료로 대체)
-    const ctl = new AbortController(); let timer = setTimeout(() => ctl.abort(), 10000);
+    const ctl = new AbortController(), t0 = performance.now(); let timer = setTimeout(() => ctl.abort(), 10000), code = 'network';
     try {
     const r = await fetch(c.url + '/rest/v1/rpc/lc_api', { method: 'POST', signal: ctl.signal, headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ op, a: a || {} }) });
-    if (!r.ok) throw Error('DB 오류 ' + r.status);
-    clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 30000);
+    if (!r.ok) { code = 'http_' + r.status; throw Error('DB 오류 ' + r.status); }
+    code = 'bad_response'; clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 30000);
     return await r.json();
-    } catch (e) { throw ctl.signal.aborted ? Object.assign(Error('DB 응답이 늦어지고 있어요'), { code: 'timeout' }) : e; }
+    } catch (e) { logApi('lc_api', ctl.signal.aborted ? 'timeout' : code, t0); throw ctl.signal.aborted ? Object.assign(Error('DB 응답이 늦어지고 있어요'), { code: 'timeout' }) : e; }
     finally { clearTimeout(timer); }
   }
   const q = (op, a, sqlText) => PUBLIC ? rpc(op, a) : sql(sqlText);
@@ -363,7 +366,7 @@
     const kind = kindOf(question), memo = p.k + '|' + kind + '|' + (p.abstract || '').length;
     if (made.has(memo)) return made.get(memo);
     const ctl = new AbortController(), stop = () => ctl.abort();
-    const timer = setTimeout(stop, 80000);
+    const timer = setTimeout(stop, 80000), t0 = performance.now();
     if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     let r, d;
     try {
@@ -379,8 +382,11 @@
       if (r.status === 502 && d?.upstream_status >= 500) { await new Promise(ok => setTimeout(ok, 4000)); r = await send(); d = await r.json().catch(() => null); }
     } catch {
       if (signal?.aborted) throw Error('중지했어요.');
+      logApi('ai-read', ctl.signal.aborted ? 'timeout' : 'network', t0);
       throw Object.assign(Error(ctl.signal.aborted ? 'AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'), { busy: ctl.signal.aborted });
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+    if (!r.ok || !d?.ok) logApi('ai-read', r.ok ? 'bad_response' : 'http_' + r.status, t0);
+    else log('ai_answer', { code: kind, duration: performance.now() - t0 });
     if (!r.ok || !d?.ok) throw Object.assign(Error(r.status === 401 || r.status === 403 ? 'AI를 사용할 권한을 확인하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.' : d?.message || 'AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.'), { busy: r.status === 429 || r.status >= 500 });
     const tidy = t => String(t).replace(/전[离離]/g, '전리'); // 모델이 한자를 섞어 쓴 것을 확인한 표현
     if (kind !== 'ask') { const out = { answer: tidy(toText[kind](d.content)), evidence: [], found: true }; made.set(memo, out); if (d.save_failed) note('답변은 만들었지만 저장하지 못했어요. 다음에 열면 새로 만들어요.'); return out; }
