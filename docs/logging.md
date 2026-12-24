@@ -95,3 +95,7 @@ curl -i "https://fhlxrvdcauwvvumgcokp.supabase.co/rest/v1/service_logs?select=*"
 
 `service-log/index.ts`의 `EVENTS`에 이름, 레벨, code를 추가해 배포한 다음 화면 코드에서 부릅니다.
 `sendLog('이벤트명', { level: 'info', duration: 123, code: '정해진_코드' })`
+
+## 8. 시험 기록 분리 (2026-12-24)
+
+`log.js`는 자동 시험 브라우저(`navigator.webdriver`)에서 로그를 보내지 않습니다. 13:10의 `api_error http_500` 2건(ID 15, 19)처럼 로컬 시험 기록이 운영 로그에 섞이는 것을 막기 위해서입니다. 사람이 직접 사이트를 열어 하는 시험은 지금처럼 기록됩니다.
