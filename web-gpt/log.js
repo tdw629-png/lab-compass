@@ -10,7 +10,8 @@
   const CLASSES = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError', 'DOMException',
     'QuotaExceededError', 'NetworkError', 'SecurityError', 'NotAllowedError', 'InvalidStateError', 'DataCloneError']);
   const BATCH = 20, WAIT = 5000, MAX_QUEUE = 60, MAX_SESSION = 300, SAME_ERROR = 30000;
-  const enabled = HOSTS.includes(location.hostname) && !window.claude?.use;
+  // 자동 시험 브라우저(navigator.webdriver)의 기록은 운영 로그에 섞이지 않게 보내지 않음
+  const enabled = HOSTS.includes(location.hostname) && !window.claude?.use && !navigator.webdriver;
   let queue = [], timer = 0, sending = false, stopped = !enabled, pauseUntil = 0, fails = 0, total = 0;
   const lastError = new Map(), known = new WeakSet();
   const safe = fn => { try { return fn(); } catch { /* 로그 때문에 화면이 멈추지 않게 함 */ } };
