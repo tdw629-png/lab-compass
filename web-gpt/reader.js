@@ -1676,7 +1676,7 @@ function matchesWork(p,title,year,doi){
 }
 async function crossrefData(p){
  const known=p.doi,url='https://api.crossref.org/works'+(known?'/'+encodeURIComponent(known):'?rows=3&query.title='+encodeURIComponent(p.title.slice(0,270)));
- const x=(await fetchJSON(url))?.message;
+ const x=known&&window.LCCheck?.on?await LCCheck.work(known):(await fetchJSON(url))?.message;
  const a=known?x:x?.items?.find(v=>matchesWork(p,v.title?.[0],v.issued?.['date-parts']?.[0]?.[0],v.DOI));
  if(!a||!matchesWork(p,a.title?.[0],a.issued?.['date-parts']?.[0]?.[0],a.DOI))return;
  return {source:'Crossref',doi:a.DOI,count:a['is-referenced-by-count'],abstract:a.abstract,journal:a['container-title']?.[0],authors:a.author?.slice(0,40).map(n=>[n.given,n.family].filter(Boolean).join(' ')).join(', ')}
@@ -1736,6 +1736,7 @@ function refreshPaper(p){
  if($('fullAbs')&&p.sum&&p.abstract){$('fullAbs').hidden=false;$('originalText').textContent=p.abstract;$('originalProvider').textContent=p.abstractSource+' 공개 초록';}
  if($('requestAbs'))$('requestAbs').hidden=!!(p.retracted||!p.sum||p.abstract);
  if($('insertAbs'))$('insertAbs').hidden=!!(p.sum||p.abstract||p.retracted);
+ window.LCCheck?.show(p);
 }
 async function retryPaper(){const p=pData(stack.at(-1).k);p.done=false;refreshPaper(p);await enrich(p,true)}
 function pasteAbs(ev){ev.preventDefault();const p=pData(stack.at(-1).k),v=ev.target.elements.abstract.value.trim();if(!v){notify('초록을 입력해 주세요.');ev.target.elements.abstract.focus();return}p.abstract=v;p.abstractSource='직접 입력한';refreshPaper(p);if(v.length>6000)notify('초록을 반영했어요. AI는 앞 6,000자까지만 읽어요.')}
@@ -1758,6 +1759,7 @@ function displayPaper(k,y){
  <div class="inside"><span class="journalName">${esc(p.year||'연도 미확인')} · ${esc(p.jr||source(p.t))}</span><h2>${esc(p.title)}</h2><p id="paperAuthor" class="muted"></p>${bylineNotice(k,p,true)}
  ${Desk.html(p)}
  <section class="readMetrics" id="readMetrics"></section><p class="hint" id="readNote"></p>
+ ${window.LCCheck?LCCheck.slot():''}
  <h3 id="readHeading">연구 내용</h3><div id="readBody"></div>
  <button id="requestAbs" class="btn" hidden onclick="bringAbstract()">원문 초록도 읽기</button><details id="fullAbs" hidden><summary id="originalProvider"></summary><p id="originalText"></p></details><button id="readRetry" class="btn" onclick="retryPaper()" hidden>초록·인용 수 다시 조회</button>
  <details id="insertAbs" hidden><summary>초록 직접 입력</summary><form onsubmit="pasteAbs(event)"><textarea name="abstract" aria-label="초록 붙여넣기" placeholder="논문 초록을 붙여 넣으세요. 이 창에서만 사용합니다." required maxlength="20000"></textarea><small class="muted">AI는 앞 6,000자까지만 읽어요.</small><button class="btn">초록 반영</button></form></details>
