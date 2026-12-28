@@ -1122,7 +1122,7 @@ function displayDetail(k,y){OriginalFiles.leave();Patents.leave();Desk.leave();
  <div class="inside"><span class="tag">${esc(badge)}</span> ${p?.entryStatus?'<span class="tag amber">'+esc(p.entryStatus)+'</span>':''}<h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p>${actions}
  ${t===15||t===16?Patents.panel(k):OriginalFiles.panel(t===4?latestFor(+k.split('-')[1])?.key:k)}
  ${lcSourceDetails(k,r)}${direct?'<div class="row links">'+direct+'</div>':''}${p?.topic?'<div class="subject"><b>전공·연구 분야</b><p>'+esc(p.topic)+'</p></div>':''}
- ${p?rankInfo(k):t===4?latestDetail(k):''}${askPanel(k)}${assoc?'<h3>연결 자료</h3><div class="assoc">'+assoc+'</div>':''}
+ ${p?rankInfo(k):t===4?latestDetail(k):''}${p&&window.LCField?LCField.slot(k):''}${askPanel(k)}${assoc?'<h3>연결 자료</h3><div class="assoc">'+assoc+'</div>':''}
  ${[4,5,6,7,8,9,10,11,12,13,15,17,18,19].includes(t)&&sch?`<div class="row morelinks"><button class="btn" onclick="openSchool('labs')">같은 대학 연구실</button><button class="btn" onclick="openSchool('papers')">대학 소속 논문</button><button class="btn" onclick="openSchool('admit')">대학원 입학 일정</button></div>`:''}
  <h3>원자료 상세</h3>${fields(k)}<div class="sourceinfo"><b>${esc(META[t].name)} · ${fmt(+k.split('-')[1]+1)}번째 기록</b><p>${esc(qualifier)}</p></div></div>`;
  document.body.classList.add('blocked');if(!el.open)el.showModal();el.scrollTop=y;
@@ -1762,6 +1762,7 @@ function displayPaper(k,y){
  <button id="requestAbs" class="btn" hidden onclick="bringAbstract()">원문 초록도 읽기</button><details id="fullAbs" hidden><summary id="originalProvider"></summary><p id="originalText"></p></details><button id="readRetry" class="btn" onclick="retryPaper()" hidden>초록·인용 수 다시 조회</button>
  <details id="insertAbs" hidden><summary>초록 직접 입력</summary><form onsubmit="pasteAbs(event)"><textarea name="abstract" aria-label="초록 붙여넣기" placeholder="논문 초록을 붙여 넣으세요. 이 창에서만 사용합니다." required maxlength="20000"></textarea><small class="muted">AI는 앞 6,000자까지만 읽어요.</small><button class="btn">초록 반영</button></form></details>
  <details class="readMore"><summary>서지·요약에 질문하기${window.LCAI?'':' · 기기 AI'}</summary>${askPanel(k)}</details>
+ ${window.LCField?LCField.slot(k):''}
  <h3>주제가 비슷한 논문</h3><p class="hint">아래 추천은 다른 연구실의 논문도 포함합니다. 제목에 공통으로 쓰인 핵심어와 희소성, 학술지 일치를 기준으로 최대 3편을 추천합니다.</p><div id="relatedRead">관련 연구를 찾고 있어요.</div>
  ${expanded.length?'<h3>연결된 교수·연구실</h3><div class="records">'+expanded.flatMap(([,keys])=>keys.map(x=>record(x))).join('')+'</div>':''}
  <details class="readMore"><summary>원자료 상세${ico('chevron-down',18)}</summary><div class="row links">${p.j?safeLink(p.j.url,'저널 지표 근거'):''}${p.sum?.url?safeLink(p.sum.url,'요약 근거'):''}<span id="openAccess"></span></div>${fields(k)}</details></div>`;
