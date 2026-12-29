@@ -5140,13 +5140,15 @@ function list(){
 function msg(s,t){
  if(!live(s))return;
  const artifactMiss=window.LCMCP&&/직접 열 수 있는 공개 원문을 찾지 못했/.test(t||'');
- if(artifactMiss)t='공개(무료) 원문이 없는 논문이에요. 유료 논문은 출판사 페이지에서 볼 수 있어요. 가지고 있는 PDF가 있으면 불러와 주세요.';
+ const pubFree=artifactMiss&&!s.p?.retracted&&window.LCOA?.free?.(s.p?.k);
+ if(pubFree)t='출판사가 무료로 공개한 논문이에요. 이 사이트 안에서는 바로 열 수 없어 출판사 페이지에서 읽을 수 있어요. (공개 여부 확인: Semantic Scholar)';
+ else if(artifactMiss)t='공개(무료) 원문이 없는 논문이에요. 유료 논문은 출판사 페이지에서 볼 수 있어요. 가지고 있는 PDF가 있으면 불러와 주세요.';
  set('nbBanner',t);
  if(artifactMiss){
   const p=s.p||{},doi=String(p.doi||'').replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi\s*/i,'').trim(),pm=String(p.pmid||'').trim(),reg=lcOriginalURL(s.base?.k);
   const links=[];
   if(reg)links.push([reg,'원문 PDF 열기']);
-  if(/^10\.\d{4,9}\/\S+$/.test(doi))links.push(['https://doi.org/'+doi,'출판사 페이지(유료일 수 있음)']);
+  if(/^10\.\d{4,9}\/\S+$/.test(doi))links.push(['https://doi.org/'+doi,pubFree?'출판사에서 무료로 읽기':'출판사 페이지(유료일 수 있음)']);
   if(/^\d{1,9}$/.test(pm))links.push(['https://pubmed.ncbi.nlm.nih.gov/'+pm+'/','PubMed']);
   const src=s.base?.source||'';if(/^https:\/\//.test(src)&&!links.some(x=>x[0]===src))links.push([src,'제공처 페이지']);
   if(!links.length&&p.title)links.push(['https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Google 학술검색']);

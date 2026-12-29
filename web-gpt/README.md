@@ -41,3 +41,4 @@ GPT로 만든 사이트(site-v15)의 화면 코드와 스타일을 그대로 쓰
 - 값은 Edge Function `collect-crossref`가 30분마다 DB에 저장한 것(`lc_crossref`, `lc_crossref_lab` 함수로 읽음). DB에 연결하지 못하면 이 칸만 나오지 않음
 - `admin.html`, `admin.js`: 수집 관리 화면. 메뉴에 링크하지 않으며 관리자만 볼 수 있음. 방문자는 지금처럼 로그인 없이 사용
 - 없애려면 index.html의 `citations.js` 줄만 지우면 됨. 자세한 내용은 [자동 수집](../docs/auto-collect.md)
+- `openaccess.js`: 논문 목록의 "원문 바로 보기"·"출판사 무료 원문" 표시와 "원본 파일 확인" 거르기. 값은 Edge Function `collect-oa`가 5분마다 확인한 것(`lc_oa_flags`). DB에 연결하지 못하면 `lcmcp.js`의 기존 표시를 씀. 없애려면 index.html의 `openaccess.js` 줄만 지우면 됨

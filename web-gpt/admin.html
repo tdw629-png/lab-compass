@@ -16,7 +16,7 @@ form.login{max-width:400px;display:grid;gap:12px}.scroll{overflow-x:auto}table{w
 [hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap"><a href="./">랩나침반</a><button class="btn" id="out" hidden>로그아웃</button></div></header>
-<main class="wrap"><div><h1>수집 관리</h1><p class="muted">Crossref에서 논문 인용 수와 철회·정정 공지를 30분마다 1,000편씩 받아요.</p></div>
+<main class="wrap"><div><h1>수집 관리</h1><p class="muted">Crossref에서 논문 인용 수와 철회·정정 공지를 30분마다 1,000편씩 받고, 공개 원문이 있는지 5분마다 확인해요.</p></div>
 <form class="panel login" id="login" hidden><p>관리자 계정으로 로그인하세요.</p><label>이메일<input type="email" name="email" required autocomplete="username"></label><label>비밀번호<input type="password" name="password" required autocomplete="current-password"></label><button class="btn primary">로그인</button><p class="bad" id="loginMsg" role="alert"></p></form>
 <p class="panel" id="msg" role="status" hidden></p>
 <div id="body" hidden style="display:grid;gap:18px"><div class="kpis" id="kpis"></div>
@@ -24,5 +24,5 @@ form.login{max-width:400px;display:grid;gap:12px}.scroll{overflow-x:auto}table{w
 <div class="row"><button class="btn primary" data-run="hourly">다음 1,000편 지금 수집</button><button class="btn" data-run="retry">실패한 논문 다시 받기</button></div>
 <form id="doiForm" style="margin-top:14px;display:grid;gap:8px"><label>DOI로 다시 받기 (한 줄에 하나, 최대 200개)<textarea name="dois" rows="3" placeholder="10.1038/nature12373"></textarea></label><button class="btn" style="width:fit-content">이 논문만 다시 받기</button></form>
 <p id="runMsg" role="status" style="margin-top:12px"></p></section>
-<section class="panel"><div class="row head"><h2>수집 기록</h2><div class="row"><button class="btn" data-filter="all" aria-pressed="true">전체</button><button class="btn" data-filter="bad" aria-pressed="false">오류만</button><button class="btn" id="reload">새로고침</button></div></div><div class="scroll" id="logs"></div></section></div></main>
+<section class="panel"><div class="row head"><h2>수집 기록</h2><div class="row"><button class="btn" data-filter="all" aria-pressed="true">인용 수집</button><button class="btn" data-filter="oa" aria-pressed="false">공개 원문</button><button class="btn" data-filter="bad" aria-pressed="false">오류만</button><button class="btn" id="reload">새로고침</button></div></div><div class="scroll" id="logs"></div></section></div></main>
 <script src="supabase-config.js"></script><script src="admin.js"></script></body></html>

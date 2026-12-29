@@ -72,3 +72,26 @@ select cron.unschedule('crossref-hourly');  -- 자동 수집만 멈춤
 ```
 
 사이트에서는 index.html의 `citations.js` 줄을 지우면 됩니다. 기존 표와 함수는 바꾸지 않았습니다.
+
+## 공개 원문 확인 (collect-oa)
+
+Supabase Cron `open-access-scan`(5분마다) → Edge Function `collect-oa` → Semantic Scholar 일괄 조회(500편씩, 키 없음) → `research_oa_index.flags`, `original_candidates` → 사이트 `openaccess.js`
+
+- 확인할 논문이 남아 있을 때만 실행. 한 번에 약 2,500건, 전체 약 72만 건
+- 처음 보는 주소는 PDF가 실제로 받아지는지 몇 편씩 확인하고, 결과를 `oa_hosts`에 모아 믿을 주소만 사이트에서 엶
+- 사이트 안에서 여는 것은 CC 라이선스, 공공 영역, 전면 공개 학술지만. 출판사가 자동 수신을 막으면 우회하지 않고 출판사 페이지로 연결
+- 원문 파일은 저장하지 않음. 이용자가 열 때 `original-fetch`가 받아 잠시 보관
+- 공용 한도가 붐비면(HTTP 429) `partial`로 기록하고 다음 실행에서 이어감
+- DB가 440MB를 넘으면 멈춤(무료 플랜 한도 500MB)
+
+| 표시 | 뜻 | 화면 |
+|---|---|---|
+| `-` | 아직 확인하지 않음 | 없음 |
+| `0` | 공개 원문 없음 | 없음 |
+| `1` | 사이트에서 열 수 있음 | 원문 바로 보기 |
+| `2` | 출판사 페이지에서 무료 | 출판사 무료 원문 |
+| `3` | 출판사에서 무료, 사이트에서 열리는지 다시 확인할 것 | 출판사 무료 원문 |
+| `4` | 저장소 사본이 있고 열리는지 다시 확인할 것 | 없음 |
+
+멈추기: `select cron.unschedule('open-access-scan');`
+단위 테스트: `deno test supabase/functions/collect-oa/lib.test.ts`
