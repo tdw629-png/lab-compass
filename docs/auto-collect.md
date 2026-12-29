@@ -1,6 +1,6 @@
 # 논문 인용 수·철회 공지 자동 수집 (2026-12-29)
 
-Supabase Cron(매시 12분) → Edge Function `collect-crossref` → Crossref API → `crossref_metrics` → 사이트 `citations.js`
+Supabase Cron(매시 12분, 42분) → Edge Function `collect-crossref` → Crossref API → `crossref_metrics` → 사이트 `citations.js`
 
 ## 1. API를 고른 이유
 
@@ -22,7 +22,7 @@ Supabase Cron(매시 12분) → Edge Function `collect-crossref` → Crossref AP
 
 ## 3. 수집 규칙
 
-- 1시간에 1,000편. 연구실과 연결된 논문을 먼저, 그다음은 가장 오래전에 확인한 순서. 약 27,800편을 28시간쯤에 한 바퀴 돎
+- 30분마다 1,000편. 연구실과 연결된 논문을 먼저, 그다음은 가장 오래전에 확인한 순서. 약 27,800편을 14시간쯤에 한 바퀴 돎
 - 새 논문을 DB에 넣으면 다음 실행 때 대상에 자동으로 들어감
 - 실패하면 1초, 3초, 9초(또는 Crossref가 알려 준 시간) 뒤 최대 3회 재시도. 한 번 실행에 최대 40회 호출
 - 잘못된 DOI 때문에 묶음 전체가 거절되면 반씩 나눠 그 DOI만 골라냄
@@ -61,7 +61,7 @@ node --test --experimental-strip-types supabase/functions/collect-crossref/lib.t
 1. 비밀값 없이 함수를 부르면 401
 2. `/admin.html`에서 로그인 → 최근 수집 시각, 건수, 성공률이 보임
 3. DOI 하나를 다시 받기 → 성공, 두 번째는 변경 0건
-4. 한 시간 뒤 수집 기록에 "정기 수집"이 추가됨
+4. 30분 뒤 수집 기록에 "정기 수집"이 추가됨
 5. 연구실 `7-20323` 상세에 "논문 인용 현황"이 보임. 다른 칸은 전과 같음
 
 ## 7. 멈추거나 되돌리기

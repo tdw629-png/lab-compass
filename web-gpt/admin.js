@@ -35,7 +35,7 @@
     if (!s) return show('msg', '이 계정에는 관리자 권한이 없어요.');
     show('body');
     const card = (a, b, c) => `<div class="panel"><span class="muted">${a}</span><b>${b}</b><span class="muted">${c}</span></div>`;
-    $('kpis').innerHTML = card('최근 수집', when(s.last_success), '1시간마다 자동 실행')
+    $('kpis').innerHTML = card('최근 수집', when(s.last_success), '30분마다 자동 실행')
       + card('24시간 수집', fmt(s.checked_24h) + '편', `새로 채우거나 바뀐 값 ${fmt(s.changed_24h)}건`)
       + card('7일 성공률', s.runs_7d ? (s.ok_7d / s.runs_7d * 100).toFixed(1) + '%' : '–', `${fmt(s.runs_7d)}회 중 ${fmt(s.ok_7d)}회`)
       + card('전체 진행', (s.targets ? Math.floor(s.checked / s.targets * 100) : 0) + '%', `${fmt(s.checked)} / ${fmt(s.targets)}편 확인`)

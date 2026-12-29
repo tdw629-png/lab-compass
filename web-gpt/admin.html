@@ -16,7 +16,7 @@ form.login{max-width:400px;display:grid;gap:12px}.scroll{overflow-x:auto}table{w
 [hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap"><a href="./">랩나침반</a><button class="btn" id="out" hidden>로그아웃</button></div></header>
-<main class="wrap"><div><h1>수집 관리</h1><p class="muted">Crossref에서 논문 인용 수와 철회·정정 공지를 1시간마다 1,000편씩 받아요.</p></div>
+<main class="wrap"><div><h1>수집 관리</h1><p class="muted">Crossref에서 논문 인용 수와 철회·정정 공지를 30분마다 1,000편씩 받아요.</p></div>
 <form class="panel login" id="login" hidden><p>관리자 계정으로 로그인하세요.</p><label>이메일<input type="email" name="email" required autocomplete="username"></label><label>비밀번호<input type="password" name="password" required autocomplete="current-password"></label><button class="btn primary">로그인</button><p class="bad" id="loginMsg" role="alert"></p></form>
 <p class="panel" id="msg" role="status" hidden></p>
 <div id="body" hidden style="display:grid;gap:18px"><div class="kpis" id="kpis"></div>
