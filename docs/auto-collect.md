@@ -1,0 +1,73 @@
+# 논문 인용 수·철회 공지 자동 수집 (2026-12-29)
+
+Supabase Cron(매시 12분) → Edge Function `collect-crossref` → Crossref API → `crossref_metrics` → 사이트 `citations.js`
+
+## 1. API를 고른 이유
+
+| 후보 | 판단 |
+|---|---|
+| **Crossref (선택)** | 무료, 키 없음, 100편씩 묶어 조회. 인용 수와 철회·정정 공지를 함께 제공. 이미 `papercheck.js`에서 사용 중 |
+| OpenAlex | 전에 인용 수를 모으다 조회 한도에 걸려 836편 중 236편만 저장됨 |
+| Semantic Scholar | 키 없이는 여러 이용자가 한도를 나눠 써서 정기 수집에 맞지 않음 |
+| KIPRIS, NTIS | 이용 승인과 인증키가 필요해 이번 범위에서 제외 |
+
+## 2. 표와 함수
+
+| 이름 | 내용 | 읽을 수 있는 사람 |
+|---|---|---|
+| `crossref_metrics` | DOI별 인용 수, 등록 제목, 공지 (고유 키 `doi`) | 서버. 방문자는 `lc_crossref`, `lc_crossref_lab`로만 |
+| `crossref_history` | 값이 달라진 달의 인용 수 (고유 키 `doi, month`) | 위와 같음 |
+| `collect_logs` | 시작·종료, 요청·찾음·변경·제외·실패 건수, 오류 | 관리자 |
+| `collect_admins` | 관리자 목록 | 본인 행만 |
+
+## 3. 수집 규칙
+
+- 1시간에 1,000편. 연구실과 연결된 논문을 먼저, 그다음은 가장 오래전에 확인한 순서. 약 27,800편을 28시간쯤에 한 바퀴 돎
+- 새 논문을 DB에 넣으면 다음 실행 때 대상에 자동으로 들어감
+- 실패하면 1초, 3초, 9초(또는 Crossref가 알려 준 시간) 뒤 최대 3회 재시도. 한 번 실행에 최대 40회 호출
+- 잘못된 DOI 때문에 묶음 전체가 거절되면 반씩 나눠 그 DOI만 골라냄
+- 인용 수가 없거나 음수·소수이면 저장하지 않고 로그에 남김. 조회되지 않은 논문의 이전 값은 지우지 않음
+- Crossref에 없는 DOI는 오류가 아니라 `not_found`로 기록
+
+## 4. 비밀값과 권한
+
+| 값 | 위치 |
+|---|---|
+| Cron 호출용 비밀값 `collect_cron_secret` | Vault (마이그레이션이 만듦) |
+| `CROSSREF_MAILTO` (선택) | Edge Functions > Secrets. Crossref가 권하는 연락 메일 |
+
+Crossref는 인증키가 없습니다. 함수는 Cron 비밀값 또는 관리자 로그인이 없으면 401로 거절합니다.
+
+## 5. 배포 순서
+
+1. **DB**: `supabase/migrations`의 `crossref_auto_collect`, `crossref_cron` 실행 (2026-12-29 적용됨)
+2. **함수**: `supabase functions deploy collect-crossref --project-ref fhlxrvdcauwvvumgcokp --no-verify-jwt` (적용됨)
+3. **사이트**: `web-gpt`의 `index.html`, `citations.js`, `admin.html`, `admin.js`를 `labcompass-kr.github.io` 저장소에 복사하고 `deploy.sh`의 파일 목록에 `citations.js`를 더한 뒤 실행
+4. **관리자**: Supabase > Authentication > Users > Add user로 계정을 만들고 SQL Editor에서 실행
+
+```sql
+insert into public.collect_admins (user_id) select id from auth.users where email = '본인 이메일';
+```
+
+5. 공개 가입은 쓰지 않으므로 Authentication > Sign In / Providers에서 새 가입 허용을 끄는 것을 권장
+
+## 6. 테스트
+
+```bash
+node --test --experimental-strip-types supabase/functions/collect-crossref/lib.test.ts
+```
+
+배포 후 확인:
+1. 비밀값 없이 함수를 부르면 401
+2. `/admin.html`에서 로그인 → 최근 수집 시각, 건수, 성공률이 보임
+3. DOI 하나를 다시 받기 → 성공, 두 번째는 변경 0건
+4. 한 시간 뒤 수집 기록에 "정기 수집"이 추가됨
+5. 연구실 `7-20323` 상세에 "논문 인용 현황"이 보임. 다른 칸은 전과 같음
+
+## 7. 멈추거나 되돌리기
+
+```sql
+select cron.unschedule('crossref-hourly');  -- 자동 수집만 멈춤
+```
+
+사이트에서는 index.html의 `citations.js` 줄을 지우면 됩니다. 기존 표와 함수는 바꾸지 않았습니다.
