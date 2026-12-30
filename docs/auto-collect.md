@@ -98,7 +98,7 @@ Supabase Cron `open-access-scan`(5분마다) → Edge Function `collect-oa` → 
 
 ## 새 논문 추가 (collect-new)
 
-Supabase Cron `new-papers-daily`(매일 18:23 UTC, 한국 시간 새벽 3시 23분) → Edge Function `collect-new` → PubMed(E-utilities, 키 없음) → `research_chunks` 95번 표(새논문) → 사이트 `lc_new_papers`
+Supabase Cron `new-papers-daily`(매일 15:00 UTC, 한국 시간 자정) → Edge Function `collect-new` → PubMed(E-utilities, 키 없음) → `research_chunks` 95번 표(새논문) → 사이트 `lc_new_papers`
 
 - 저자 소속에 Korea가 있는 새 등록 논문을 받아 `schools.ts`의 영문 표현으로 대학을 찾음. 국내 대학이 확인되지 않으면 넣지 않음. 대학 표현을 더하려면 `schools.ts`만 고치면 됨
 - 마지막으로 끝낸 날의 이틀 전부터 다시 살피므로 하루 실패해도 다음 날 이어짐

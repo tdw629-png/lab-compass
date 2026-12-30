@@ -181,8 +181,8 @@ function ico(k,s=18){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 2
 function safeLink(url,txt){if(/\.knu\.ac\.kr\//.test(url))url=url.replace('>id=','&gtid=');return /^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(txt)+' '+ico('external-link',14)+'</a>':''}
 function pref(k,d){try{return JSON.parse(localStorage.getItem('lc2_'+k))??d}catch{return d}}
 const state={route:'labs',saved:pref('saved',[]),compare:pref('compare',[]),dark:pref('dark',false),notes:pref('notes',{}),contact:{},contactKey:null,view:pref('view','list')};
-/* 95번 표: 매일 새벽 PubMed에서 자동으로 더해지는 새 논문(collect-new). 행은 DB에서 받아 기존 PubMed 표와 똑같이 검색 */
-META[95]={name:'새논문',headers:META[22].headers,title:'새로 등록된 국내 대학 소속 논문   PubMed 자동 수집',note:'PubMed에 새로 등록된 논문을 매일 자동으로 더합니다. 소속은 논문의 저자 표기 기준이며, 전공 및 교수 직위는 미확인입니다.',count:0,scope:'2026년 12월 17일 이후 PubMed에 새로 등록된 국내 대학 소속 논문입니다. 매일 새벽에 더해집니다.'};
+/* 95번 표: 매일 자정 PubMed에서 자동으로 더해지는 새 논문(collect-new). 행은 DB에서 받아 기존 PubMed 표와 똑같이 검색 */
+META[95]={name:'새논문',headers:META[22].headers,title:'새로 등록된 국내 대학 소속 논문   PubMed 자동 수집',note:'PubMed에 새로 등록된 논문을 매일 자동으로 더합니다. 소속은 논문의 저자 표기 기준이며, 전공 및 교수 직위는 미확인입니다.',count:0,scope:'2026년 12월 17일 이후 PubMed에 새로 등록된 국내 대학 소속 논문입니다. 매일 자정에 더해집니다.'};
 const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=[...Array.from({length:58},(_,i)=>i+22),95],groups={labs:[7,11],people:[10],career:[9],schools:[6],ust:[8],papers:[12,13,...big],patents:[15,16],projects:[17,18],notices:[2,3],admit:[5],seasons:[4],stats:[1,14,19,20,21]};
 groups.all=Object.values(groups).flat();
 /* 메뉴별 '전체' 자료 구분 */
