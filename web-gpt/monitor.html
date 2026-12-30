@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>운영 모니터링 · 랩나침반</title>
+<style>
+@font-face{font-family:CompassSans;src:url("PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#101323;--muted:#5d6478;--teal:#284cf2;--line:#e3e6ee;--paper:#fff;--bg:#f7f8fb;--soft:#eef2ff;--ok:#0b7a55;--warn:#96590a;--bad:#c2370f;--unknown:#5d6478}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f0f3ff;--muted:#adb6ce;--teal:#9bb4ff;--line:#333c54;--paper:#171d30;--bg:#101423;--soft:#242f56;--ok:#6fd6ae;--warn:#f3bf68;--bad:#ff9b7d;--unknown:#adb6ce}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.6 CompassSans,Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.15rem;margin:0}h3{font-size:.92rem;margin:14px 0 2px}p{margin:0}button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+header{background:var(--paper);border-bottom:1px solid var(--line)}.wrap{max-width:1120px;margin:auto;padding:0 20px}header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}header a{font-weight:800;color:var(--ink);text-decoration:none}
+main{display:grid;gap:18px;padding-top:26px!important;padding-bottom:50px!important}main>*{min-width:0}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.muted{color:var(--muted);font-size:.9rem}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.btn{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 14px;font-weight:600;min-height:40px;cursor:pointer}.btn:hover{background:var(--soft);color:var(--teal)}.btn.primary{background:#284cf2;color:#fff;border-color:transparent}.btn:disabled{opacity:.55;cursor:default}
+input,select{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:9px 11px}label{display:grid;gap:4px;font-size:.92rem;color:var(--muted)}:focus-visible{outline:2px solid #284cf2;outline-offset:2px}form{max-width:400px;display:grid;gap:12px}
+.ok{--c:var(--ok)}.warn{--c:var(--warn)}.bad{--c:var(--bad)}.unknown{--c:var(--unknown)}.tag{color:var(--c);font-weight:700;white-space:nowrap}.err{color:var(--bad)}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}@media(max-width:900px){.items{grid-template-columns:1fr}}
+.big{font-size:2rem;font-weight:750;line-height:1.35;margin-top:8px;font-variant-numeric:tabular-nums}.meter{height:8px;border-radius:4px;background:var(--line);margin:8px 0 4px;position:relative;overflow:hidden}.meter i{display:block;height:100%;background:var(--c)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:.88rem}dt{font-weight:650}dd{margin:0;color:var(--muted)}ul,ol{margin:2px 0 0;padding-left:19px;font-size:.93rem}li{margin:3px 0}.why{border-top:1px solid var(--line);margin-top:14px}
+.test{border-style:dashed}.note{background:var(--soft);border-radius:10px;padding:9px 13px;font-size:.93rem}[hidden]{display:none!important}
+</style></head><body>
+<header><div class="wrap"><a href="./">랩나침반</a><button class="btn" id="out" hidden>로그아웃</button></div></header>
+<main class="wrap"><div><h1>운영 모니터링</h1><p class="muted">DB 용량, 자동 수집, 방문자 오류를 실제 운영 자료로 확인해요. 열어 두면 1분마다 새로 확인해요.</p></div>
+<form class="panel" id="login" hidden><p>관리자 계정으로 로그인하세요.</p><label>이메일<input type="email" name="email" required autocomplete="username"></label><label>비밀번호<input type="password" name="password" required autocomplete="current-password"></label><button class="btn primary">로그인</button><p class="err" id="loginMsg" role="alert"></p></form>
+<p class="panel" id="msg" role="status" hidden></p>
+<section id="body" hidden style="display:grid;gap:14px"><p class="note" id="fake" hidden></p><div class="panel row"><div aria-live="polite"><h2 id="all"></h2><p class="muted" id="at"></p></div><button class="btn" id="reload">새로고침</button></div><div class="items" id="items"></div></section>
+<section class="panel test"><h2>상황 시험</h2><p class="muted">가짜 자료로 정상과 비정상일 때 화면이 어떻게 바뀌는지 봐요. 실제 서비스와 자료에는 영향이 없어요.</p><label style="max-width:320px;margin-top:10px">시험할 상황<select id="pick"></select></label></section></main>
+<script src="supabase-config.js"></script><script src="monitor-rules.js?v=1"></script><script src="monitor-samples.js?v=1"></script><script src="monitor.js?v=1"></script></body></html>
