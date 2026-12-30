@@ -45,6 +45,6 @@ GPT로 만든 사이트(site-v15)의 화면 코드와 스타일을 그대로 쓰
 
 ## 2026-12-30 연구실 탐색 Agent
 - `agent.js`: 홈 검색창 아래 버튼. 관심 주제·지역·희망 과정을 받아 연구실 후보를 최대 5곳까지 근거와 함께 정리
-- 도구 4개(연구실 찾기, 모집 공고 확인, 최근 3년 실적 조회, AI 요약)만 읽기 전용으로 사용. 다음 도구는 앞 결과를 보고 규칙으로 정하고, 생성형 AI는 요약에만 사용
+- 도구 4개(연구실 찾기, 모집 공고 확인, 최근 3년 실적 조회, AI 요약)만 읽기 전용으로 사용. 문장 이해와 요약할 후보는 AI(서버 함수 `lab-agent`)가 고르고, 순서가 정해진 단계는 바로 실행. AI가 실패하거나 끄면 정해진 규칙으로 실행
 - 한도: 도구 8회, 60초, 재시도 1회, AI 요약 2곳. 비교함 담기와 지역 조건 변경은 버튼을 눌러야 실행
-- 기존 함수(`profile`, `lookups`, `LCMCP.yearly`, `LCAI.askLab`)를 그대로 쓰며 DB·서버 변경 없음. 없애려면 index.html의 `agent.js` 줄만 지우면 됨
+- 기존 함수(`profile`, `lookups`, `LCMCP.yearly`, `LCAI.askLab`)를 그대로 씀. 새로 추가한 것은 `lab-agent`와 호출 횟수 표 `agent_usage`(1분 8회, 하루 600회). AI 판단만 끄려면 `LC_SUPABASE`에 `agentAI: false`. 시험 결과는 [agent-test.md](../docs/agent-test.md). 없애려면 index.html의 `agent.js` 줄만 지우면 됨
