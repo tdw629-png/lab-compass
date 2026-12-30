@@ -20,8 +20,8 @@
     const status = mb >= L.bad ? 'bad' : mb >= L.warn ? 'warn' : 'ok', cache = num(d.cache_mb) ?? 0, live = num(d.cache_live_mb) ?? cache, top = Array.isArray(d.top) ? d.top : [], cause = [], fix = [];
     if (status !== 'ok') {
       cause.push(status === 'bad' ? `${L.bad}MB를 넘어 공개 원문 확인 작업이 멈춰요. 무료 한도 ${L.max}MB까지 ${Math.max(0, L.max - mb).toFixed(0)}MB 남았어요.` : `원문 확인이 멈추는 ${L.bad}MB까지 ${(L.bad - mb).toFixed(0)}MB 남았어요.`);
-      if (cache >= 30) { cause.push(`방문자가 연 원문의 임시 사본이 ${cache.toFixed(0)}MB를 차지해요.`); fix.push('임시 원문 보관 상한(original_cache_trim, 현재 50MB)을 낮추세요. 임시 사본은 다시 받을 수 있어요.'); }
-      if (cache - live >= 15) { cause.push(`그중 ${(cache - live).toFixed(0)}MB는 이미 지운 자료가 차지한 빈자리예요.`); fix.push('Supabase SQL Editor에서 vacuum full public.original_cache; 를 실행해 빈자리를 돌려받으세요. 실행하는 몇 초 동안 원문 열기가 멈춰요.'); }
+      if (cache >= 30) { cause.push(`방문자가 연 원문의 임시 사본이 ${cache.toFixed(0)}MB를 차지해요.`); fix.push('임시 원문 보관 상한(original_cache_trim, 현재 25MB)을 확인하고 필요하면 더 낮추세요. 임시 사본은 다시 받을 수 있어요.'); }
+      if (cache - live >= 15) { cause.push(`그중 ${(cache - live).toFixed(0)}MB는 이미 지운 자료가 차지한 빈자리예요.`); fix.push('Supabase SQL Editor에서 vacuum full public.original_cache; 를 실행해 빈자리를 돌려받으세요(매일 새벽 4시 10분에도 자동으로 해요). 실행하는 몇 초 동안 원문 열기가 멈춰요.'); }
       const big = top.filter(t => t.name !== 'original_cache').slice(0, 2); if (big.length) cause.push('큰 표: ' + big.map(t => `${t.name} ${num(t.mb)}MB`).join(', '));
       fix.push('줄일 자료가 없으면 Supabase 유료 요금제로 용량을 늘리세요.');
     }

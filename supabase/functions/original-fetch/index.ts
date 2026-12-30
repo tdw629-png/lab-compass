@@ -10,8 +10,12 @@ async function note(id: string, n: string, s: number | null = null) { await db.f
 const CHUNK = 600_000; // base64 글자 수
 // 공개 원문 후보 주소 찾기. 받는 곳은 아래 출처가 돌려준 주소로만 한정한다.
 type Cand = { url: string; source: string; oa?: string; license?: string };
+// 연결이 끊기거나 붐벼서 못 받은 적이 있으면 net.shaky. 이때는 "원문 없음"(7일)이 아니라 "실패"(10분)로 남겨 곧 다시 찾게 함
+type Net = { shaky: boolean };
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function twice<T>(run: () => Promise<T>): Promise<T> { try { return await run(); } catch { await pause(800); return await run(); } }
 // 출처를 하나씩 확인하며 주소를 돌려줌. 앞에서 받지 못하면 다음 출처로 넘어감
-async function* candidates(kind: string, ident: string): AsyncGenerator<Cand> {
+async function* candidates(kind: string, ident: string, net: Net): AsyncGenerator<Cand> {
   const { data } = await db.from("original_candidates").select("url,source,oa_status,license").eq("kind", kind).eq("ident", ident).limit(5);
   const pre: Cand[] = (data || []).map((c) => ({ url: c.url, source: c.source || "공개 원문", oa: c.oa_status || "oa", license: c.license || "" }));
   const s3 = (c: Cand) => c.url.startsWith("https://pmc-oa-opendata.");
@@ -20,16 +24,16 @@ async function* candidates(kind: string, ident: string): AsyncGenerator<Cand> {
     const isPmid = ident.startsWith("pmid:"), num = isPmid ? ident.slice(5) : ident;
     // PMC 공개 자료실이 가장 빠르고 막히지 않음
     if (!pre.some(s3)) try {
-      const pmc = [...(await pmcIds([num])).values()][0], hit = pmc && await pmcPdf(pmc, isPmid ? null : ident);
+      const pmc = [...(await twice(() => pmcIds([num]))).values()][0], hit = pmc && await twice(() => pmcPdf(pmc, isPmid ? null : ident));
       if (hit) yield { url: hit.url, source: "PubMed Central 공개 원문", oa: "pmc-open-access", license: hit.license };
-    } catch (e) { console.warn("pmc", String(e).slice(0, 80)); }
+    } catch (e) { net.shaky = true; console.warn("pmc", String(e).slice(0, 80)); }
     yield* pre.filter((c) => !s3(c));
     try {
       const q = isPmid ? "EXT_ID:" + num + " AND SRC:MED" : 'DOI:"' + num + '"';
       const r = await fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&pageSize=3&query=" + encodeURIComponent(q), { headers: UA, signal: AbortSignal.timeout(12000) });
       if (r.ok) { const o = await r.json(); for (const x of o.resultList?.result || []) if (x.pmcid && x.isOpenAccess === "Y") yield { url: "https://europepmc.org/articles/" + x.pmcid + "?pdf=render", source: "Europe PMC 공개 원문", oa: "pmc-open-access", license: "" }; }
-      else await r.body?.cancel();
-    } catch { /* 다음 출처 */ }
+      else { net.shaky = true; await r.body?.cancel(); }
+    } catch { net.shaky = true; }
     try {
       const r = await fetch("https://api.openalex.org/works/" + encodeURIComponent(isPmid ? "pmid:" + num : "doi:" + num) + "?select=id,open_access,best_oa_location,locations", { headers: UA, signal: AbortSignal.timeout(12000) });
       if (r.ok) {
@@ -55,9 +59,9 @@ async function identify(paperId: string): Promise<boolean> {
   if (error) throw error;
   return !!hit;
 }
-async function getPdf(url: string) {
+async function getPdf(url: string, net: Net) {
   const r = await fetch(url, { redirect: "follow", headers: UA, signal: AbortSignal.timeout(30000) });
-  if (!r.ok) { await r.body?.cancel(); return null; }
+  if (!r.ok) { if (r.status === 429 || r.status >= 500) net.shaky = true; await r.body?.cancel(); return null; }
   const len = +(r.headers.get("content-length") || 0); if (len > 25_000_000) { await r.body?.cancel(); return null; }
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf.byteLength > 25_000_000 || new TextDecoder().decode(buf.slice(0, 5)) !== "%PDF-") return null;
@@ -94,12 +98,12 @@ Deno.serve(async (req) => {
         const found = await identify(key); await note(id, "notfound");
         return json({ ok: found, step: "identify" });
       }
-      const started = Date.now(), seen = new Set<string>();
-      const list = async function* () { if (known) yield { url: known.url, source: known.source || "", oa: known.oa_status || "", license: known.license || "" } as Cand; yield* candidates(kind, ident); };
+      const started = Date.now(), seen = new Set<string>(), net: Net = { shaky: false };
+      const list = async function* () { if (known) yield { url: known.url, source: known.source || "", oa: known.oa_status || "", license: known.license || "" } as Cand; yield* candidates(kind, ident, net); };
       for await (const c of list()) {
         if (seen.has(c.url)) continue; seen.add(c.url);
         if (seen.size > 6 || Date.now() - started > 80000) break;
-        const buf = await getPdf(c.url).catch(() => null); if (!buf) continue;
+        const buf = await getPdf(c.url, net).catch(async () => { await pause(800); return await getPdf(c.url, net); }).catch(() => { net.shaky = true; return null; }); if (!buf) continue;
         const { error: saveError } = !known || known.url !== c.url ? await db.from("original_files").upsert({ id, url: c.url, size: buf.byteLength, sha256: await sha256hex(buf), ext: "pdf", kind, ident, source: c.source, oa_status: c.oa || null, license: c.license || null, found_at: new Date().toISOString() })
           : Number(known.size) !== buf.byteLength ? await db.from("original_files").update({ size: buf.byteLength, sha256: await sha256hex(buf) }).eq("id", id) : { error: null };
         // 파일 정보를 저장하지 못해도 받은 원문은 보여 주고, 원인은 기록으로 남김
@@ -107,7 +111,7 @@ Deno.serve(async (req) => {
         const total = await store(id, buf); await note(id, "ready", 200);
         return json({ ok: true, total, source: c.source, saved: !saveError });
       }
-      await note(id, "notfound"); return json({ ok: false, error: "no open copy" });
+      await note(id, net.shaky ? "failed" : "notfound"); return json({ ok: false, error: net.shaky ? "source unavailable" : "no open copy" });
     } catch (e) { await note(id, "failed"); return json({ ok: false, error: String(e).slice(0, 200) }); }
   }
   const { data: f } = await db.from("original_files").select("*").eq("id", id).maybeSingle();
