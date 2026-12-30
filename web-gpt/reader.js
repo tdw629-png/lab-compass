@@ -181,7 +181,9 @@ function ico(k,s=18){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 2
 function safeLink(url,txt){if(/\.knu\.ac\.kr\//.test(url))url=url.replace('>id=','&gtid=');return /^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(txt)+' '+ico('external-link',14)+'</a>':''}
 function pref(k,d){try{return JSON.parse(localStorage.getItem('lc2_'+k))??d}catch{return d}}
 const state={route:'labs',saved:pref('saved',[]),compare:pref('compare',[]),dark:pref('dark',false),notes:pref('notes',{}),contact:{},contactKey:null,view:pref('view','list')};
-const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=Array.from({length:58},(_,i)=>i+22),groups={labs:[7,11],people:[10],career:[9],schools:[6],ust:[8],papers:[12,13,...big],patents:[15,16],projects:[17,18],notices:[2,3],admit:[5],seasons:[4],stats:[1,14,19,20,21]};
+/* 95번 표: 매일 새벽 PubMed에서 자동으로 더해지는 새 논문(collect-new). 행은 DB에서 받아 기존 PubMed 표와 똑같이 검색 */
+META[95]={name:'새논문',headers:META[22].headers,title:'새로 등록된 국내 대학 소속 논문   PubMed 자동 수집',note:'PubMed에 새로 등록된 논문을 매일 자동으로 더합니다. 소속은 논문의 저자 표기 기준이며, 전공 및 교수 직위는 미확인입니다.',count:0,scope:'2026년 12월 17일 이후 PubMed에 새로 등록된 국내 대학 소속 논문입니다. 매일 새벽에 더해집니다.'};
+const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=[...Array.from({length:58},(_,i)=>i+22),95],groups={labs:[7,11],people:[10],career:[9],schools:[6],ust:[8],papers:[12,13,...big],patents:[15,16],projects:[17,18],notices:[2,3],admit:[5],seasons:[4],stats:[1,14,19,20,21]};
 groups.all=Object.values(groups).flat();
 /* 메뉴별 '전체' 자료 구분 */
 groups.lab_all=[...groups.labs,...groups.people,...groups.career];groups.school_all=[...groups.schools,...groups.ust];groups.work_all=[...groups.papers,...groups.patents,...groups.projects];groups.recruit_all=[...groups.notices,...groups.admit,...groups.seasons];
@@ -189,10 +191,26 @@ const TOTALS=['lab_all','school_all','work_all','recruit_all'],isWork=rt=>rt==='
 const categories={labs:'교수·연구실',people:'연구자 후보',career:'구성원·진로',schools:'대학·캠퍼스',ust:'UST 스쿨',papers:'논문·학회 발표',patents:'특허',projects:'과제·보고서',notices:'연구생 모집',admit:'대학원 모집요강',seasons:'최근 모집 공고',stats:'통계·조사 기준',all:'전체 자료',lab_all:'전체',school_all:'전체',work_all:'전체',recruit_all:'전체'};
 const sections=[['home','홈'],['labs','연구실 찾기','people','career','lab_all'],['schools','대학·UST','ust','school_all'],['papers','연구 성과','patents','projects','work_all'],['notices','모집 일정','admit','seasons','recruit_all'],['study','논문 노트'],['compare','비교·컨택']];
 const choices={labs:'연구실·교수',all:'통합 검색',papers:'논문 검색',byname:'저자명 검색',patents:'특허 검색',projects:'과제·보고서',notices:'모집 공고',admit:'모집요강',schools:'대학 검색',ust:'UST 스쿨',people:'연구자 후보',career:'구성원·진로',seasons:'최근 모집 공고',stats:'통계·기준'};
-const ky=(t,j)=>+t*100000+j,keyOf=x=>Math.floor(x/100000)+'-'+x%100000, getRow=k=>{const [t,j]=k.split('-');return T[t]?.[j]||mem[k]},source=t=>t>=22?(t>=32&&t<=37||t>=72?'OpenAlex':'PubMed'):META[t].name;
+const ky=(t,j)=>+t*100000+j,keyOf=x=>Math.floor(x/100000)+'-'+x%100000, getRow=k=>{const [t,j]=k.split('-');return T[t]?.[j]||mem[k]},source=t=>t>=22?(t>=32&&t<=37||t>=72&&t<=79?'OpenAlex':'PubMed'):META[t].name;
 let lib,worker,rpcN=0,uid=0,rpc={},active={},last='',hits=[],pageToken=0,jobBusy=false,toastTimer,stack=[],viewSerial=0,regionMap={},schools=[],idxMap={};
 const decode64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+const LCNEW={rows:null,job:null};
+function lcNewLoad(){
+ return LCNEW.job??=(async()=>{
+  const cfg=window.LC_SUPABASE,key=new Request(location.origin+'/__lcdb/new/v1');if(!cfg?.url||window.claude?.use)return LCNEW.rows=[];
+  let old=null;try{const h=await(await caches.open('lc-db-v1')).match(key);if(h)old=await h.json()}catch{}
+  const use=r=>{LCNEW.rows=r;META[95].count=r.length;return r};
+  if(Array.isArray(old?.rows)&&Date.now()-old.at<3*3600000)return use(old.rows);
+  try{
+   const r=await fetch(cfg.url+'/rest/v1/rpc/lc_new_papers',{method:'POST',signal:AbortSignal.timeout(10000),headers:{apikey:cfg.key,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);
+   const rows=(await r.json()).flat().filter(x=>Array.isArray(x)&&x.length===11);
+   try{await(await caches.open('lc-db-v1')).put(key,new Response(JSON.stringify({at:Date.now(),rows}),{headers:{'Content-Type':'application/json'}}))}catch{}
+   return use(rows)
+  }catch(e){console.warn('새 논문을 받지 못함',e.message);return use(Array.isArray(old?.rows)?old.rows:[])}
+ })()
+}
 async function bytes(t){
+ if(+t===95){const rows=await lcNewLoad();return new TextEncoder().encode(META[95].headers.map((_,i)=>rows.map(r=>String(r[i]??'').replace(/[\x00-\x1f]/g,' ')).join('\n')).join('\x03'))}
  const el=$('bin'+t);
  if(el)return decode64(el.textContent);
  if(location.protocol==='file:')throw Error('파일을 모두 내려받은 다음 열어 주세요.');
@@ -294,7 +312,7 @@ function setup(){
   const ref=T.links[META[7].name][o.faculty]??={};
   const set=ref[META[12].name]??=[];if(!set.includes(+id.slice(3)))set.push(+id.slice(3));
  }
- for(let i=1;i<META.length;i++)idxMap[META[i].name]=i;
+ for(let i=1;i<META.length;i++)if(META[i])idxMap[META[i].name]=i;
  for(const [sn,ls]of Object.entries(T.links))for(const [j,ref]of Object.entries(ls)){
   const k=idxMap[sn]+'-'+j;lookups[k]={};
   for(const [sn2,ix]of Object.entries(ref)){
@@ -393,7 +411,7 @@ function paint(){
  runSearch(uid)
 }
 async function initApp(){
- try{lib=new ZSTDDecoder();lcPrefetch();await fetchTable(0);setup();readRoute()}catch(e){$('main').innerHTML='<div class="start">자료를 읽지 못했어요. '+esc(e.message)+' <button class="btn" onclick="location.reload()">다시 시도</button></div>';console.error(e)}
+ try{lib=new ZSTDDecoder();lcPrefetch();const fresh=Promise.race([lcNewLoad(),new Promise(r=>setTimeout(r,2500))]);await fetchTable(0);await fresh;setup();readRoute()}catch(e){$('main').innerHTML='<div class="start">자료를 읽지 못했어요. '+esc(e.message)+' <button class="btn" onclick="location.reload()">다시 시도</button></div>';console.error(e)}
 }
 
 
@@ -942,7 +960,7 @@ function rank(ids){
 function eligible(t,a){
  if(a.sheet&&t!==+a.sheet)return false;
  if(!a.paper)return true;
- return a.paper==='12'?t===12||t===13:a.paper==='pm'?source(t)==='PubMed':a.paper==='recent'?t>=22&&t<=31||t>=38&&t<=43:a.paper==='old'?t>=44&&t<72:source(t)==='OpenAlex'
+ return a.paper==='12'?t===12||t===13:a.paper==='pm'?source(t)==='PubMed':a.paper==='recent'?t>=22&&t<=31||t>=38&&t<=43||t===95:a.paper==='old'?t>=44&&t<72:source(t)==='OpenAlex'
 }
 async function runSearch(id){
  const a=active,rt=state.route,q=a.q.trim().toLowerCase().replace(/([가-힣]{2,5})\s*교수님?(?=\s|$)/g,'$1').replace(/https?:\/\/(?:dx\.)?doi.org\//g,''),ts=groups[rt].filter(t=>eligible(t,a)),large=ts.filter(t=>t>=22),small=ts.filter(t=>t<22);
@@ -983,7 +1001,7 @@ function info(k){
   const p=profile(k);
   return[p.lab||p.person,[p.school,p.person,p.department].filter(Boolean).join(' · '),p.topic,t===10?'연구자 후보':'교수·연구실']
  }
- if(t>=22)return[r[2],[r[0],r[4]].join(' · '),r[3],source(t)+' · '+y+((t>=32&&t<=37?r[9]:t>=72?r[11]:null)?' · 철회 표기':'')];
+ if(t>=22)return[r[2],[r[0],r[4]].join(' · '),r[3],source(t)+' · '+y+((t>=32&&t<=37?r[9]:t>=72&&t<=79?r[11]:null)?' · 철회 표기':'')];
  switch(t){
   case 1:case 14:return[r[0]+'년',META[t].name,r.slice(1).map((v,j)=>META[t].headers[j+1]+' '+(v??'—')).join(' · '),'연도별 집계'];
   case 2:case 3:return[r[4]||r[10],[r[0],r[6],r[5],r[1]].filter(Boolean).join(' · '),[r[8],r[7]].filter(Boolean).join(' · '),r[2]?(noticePast(r)?'마감됨 · ':'')+r[2]+(String(r[2]).includes('마감')?'':' 마감'):r[3]];
@@ -1619,7 +1637,7 @@ async function similarTo(k){
 }
 
 const journalDB=new Map(),sumDB=new Map(),citedDB=new Map(),readDB=new Map();
-const isPaper=k=>{let t=+k.split('-')[0];return t===12||t===13||t>=22&&t<=79};
+const isPaper=k=>{let t=+k.split('-')[0];return t===12||t===13||t>=22&&t<=79||t===95};
 function simple(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣α-ω]/g,'')}
 function normalDoi(s){return (String(s||'').match(/10\.\d{4,9}\/[^\s<>"|]+/i)?.[0]||'').toLowerCase().replace(/[.,;]+$/,'')}
 for(const j of BOOK.journals)for(const n of j.names)journalDB.set(simple(n),j);
@@ -1627,7 +1645,7 @@ for(const [map,rows]of [[sumDB,BOOK.sums],[citedDB,BOOK.counts]])for(const a of 
 function pData(k){
  if(readDB.has(k))return readDB.get(k);
  const r=getRow(k),t=+k.split('-')[0],title=r[t>=22?2:3],jr=String(r[4]||'').trim(),year=yearOf(t,r),rawDOI=t===13?'':normalDoi(r[t>=32&&t<=37?7:5]),link=r[t>=22?10:t===12?7:5]?.url||'',sum=LCRev.summary[k]||sumDB.get(rawDOI)||sumDB.get(simple(title)),doi=BOOK.reading.lookup[k]||rawDOI||normalDoi(sum?.doi),j=journalDB.get(simple(jr)),ct=citedDB.get(doi)||citedDB.get(simple(title));
- const p={k,t,title,jr,year,doi,sum,j,link,author:LCRev.author[k]?lcLinkedAuthors(k):t>=22?r[3]:board.ident[k]?BOOK.authors[r[6]]:paperNames(k,r),pmid:link.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1]||String(r[5]).match(/PMID\s*(\d+)/i)?.[1]||BOOK.reading.pmids[k],wid:link.match(/openalex\.org\/(W\d+)/)?.[1],retracted:board.hidden[k]==='retracted'||!!(t>=32&&t<=37?r[9]:t>=72?r[11]:false),subject:t>=32&&t<=37?r[6]:t>=72?r[8]:'',base:BOOK.baselines[jr.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')],cite:ct&&Number.isInteger(ct.count)?{count:ct.count,url:ct.url,source:ct.source,day:'2026.12.17'}:null};
+ const p={k,t,title,jr,year,doi,sum,j,link,author:LCRev.author[k]?lcLinkedAuthors(k):t>=22?r[3]:board.ident[k]?BOOK.authors[r[6]]:paperNames(k,r),pmid:link.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1]||String(r[5]).match(/PMID\s*(\d+)/i)?.[1]||BOOK.reading.pmids[k],wid:link.match(/openalex\.org\/(W\d+)/)?.[1],retracted:board.hidden[k]==='retracted'||!!(t>=32&&t<=37?r[9]:t>=72&&t<=79?r[11]:false),subject:t>=32&&t<=37?r[6]:t>=72&&t<=79?r[8]:'',base:BOOK.baselines[jr.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')],cite:ct&&Number.isInteger(ct.count)?{count:ct.count,url:ct.url,source:ct.source,day:'2026.12.17'}:null};
  readDB.set(k,p);return p
 }
 function paperTile(k,compact=false){

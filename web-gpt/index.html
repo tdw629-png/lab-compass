@@ -930,6 +930,7 @@ function grab(t){
 const z=new ZSTDDecoder(),ready=z.init().catch(()=>null);
 async function inflate(t){
  const [bytes]=await Promise.all([grab(t),ready]);
+ if(+t===95)return utf.decode(bytes); // 매일 더해지는 새 논문은 압축하지 않은 글자로 옴
  let a;try{a=z.decode(bytes,SIZES[t]);if(a.length!==SIZES[t])throw Error()}catch{a=fzstd.decompress(bytes)}
  if(a.length!==SIZES[t])throw Error('파일을 온전히 받지 못했습니다.');
  return utf.decode(a)
@@ -950,7 +951,7 @@ async function open(t){
  return p
 }
 async function index(){
- if(!baseIndex)baseIndex=inflate(80).then(x=>{let b=JSON.parse(x);for(let k in b)b[k][0]=b[k][0].split('\n');return b}).catch(e=>{baseIndex=null;throw e});
+ if(!baseIndex)baseIndex=inflate(80).then(async x=>{let b=JSON.parse(x);for(let k in b)b[k][0]=b[k][0].split('\n');const c=await open(95).catch(()=>null),ys=c?.[10]?.[0]?c[1]:[];b[95]=[ys.length?c[0]:[],ys.map(y=>String.fromCharCode(+y-1905)).join('')];return b}).catch(e=>{baseIndex=null;throw e});
  return baseIndex
 }
 let routing;
@@ -970,7 +971,7 @@ async function scan(m){
  const batches=[];
  let exact=null;
  if(terms.length===1&&(!field||field==='doi')&&(/^(?:[0-9]{8}|w[0-9]{9,11})$/.test(terms[0])||/^10\.\d{4,9}\/[!-~]+$/.test(terms[0]))){
-   try{const shortlist=await exactTables(terms[0]); if(shortlist.length)exact=shortlist}catch{}
+   try{const shortlist=await exactTables(terms[0]); if(shortlist.length)exact=[...shortlist,95]}catch{}
  }
  const byAffil=!field&&terms.length===1&&(terms[0]==='과학기술연합대학원대학교'||terms[0]?.endsWith('대학교'));
  for(let t of tables) {
@@ -992,7 +993,7 @@ async function scan(m){
   for(let w=1;w<=3&&k+w<batches.length;w++)grab(batches[k+w][0]).catch(()=>{});
   let [t,rows]=batches[k],c=await open(t);
   if(job!==uid)return;
-  let pm=t<32||t>=38&&t<72,ix=field==='title'?2:field==='author'?3:field==='doi'?t>=32&&t<=37?7:5:field==='journal'?4:-1;
+  let pm=t<32||t>=38&&t<72||t==95,ix=field==='title'?2:field==='author'?3:field==='doi'?t>=32&&t<=37?7:5:field==='journal'?4:-1;
   const year=idx[t][1];
   for(let j of rows){
    let s;
@@ -1013,7 +1014,7 @@ async function scan(m){
  }
 }
 function bylineRow(col,t,j){
-   let r=col.map(c=>c[j]),v=r[10],pm=t<32||t>=38&&t<72;
+   let r=col.map(c=>c[j]),v=r[10],pm=t<32||t>=38&&t<72||t==95;
    r[10]=pm?{v,url:'https://pubmed.ncbi.nlm.nih.gov/'+v+'/'}:{v:'OpenAlex',url:'https://openalex.org/'+v};
    if(t<32||t>=38)r[1]=+r[1];
    if(t>=44&&t<72)r[11]=+r[11];

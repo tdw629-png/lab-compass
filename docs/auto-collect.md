@@ -95,3 +95,17 @@ Supabase Cron `open-access-scan`(5분마다) → Edge Function `collect-oa` → 
 
 멈추기: `select cron.unschedule('open-access-scan');`
 단위 테스트: `deno test supabase/functions/collect-oa/lib.test.ts`
+
+## 새 논문 추가 (collect-new)
+
+Supabase Cron `new-papers-daily`(매일 18:23 UTC, 한국 시간 새벽 3시 23분) → Edge Function `collect-new` → PubMed(E-utilities, 키 없음) → `research_chunks` 95번 표(새논문) → 사이트 `lc_new_papers`
+
+- 저자 소속에 Korea가 있는 새 등록 논문을 받아 `schools.ts`의 영문 표현으로 대학을 찾음. 국내 대학이 확인되지 않으면 넣지 않음. 대학 표현을 더하려면 `schools.ts`만 고치면 됨
+- 마지막으로 끝낸 날의 이틀 전부터 다시 살피므로 하루 실패해도 다음 날 이어짐
+- DOI나 PMID가 기존 표에 있으면 넣지 않음. 정오표·철회 공지도 제외
+- 교수와는 연결하지 않음(이름이 같은 사람이 많음). 대학까지만 표시
+- 넣은 논문은 collect-oa, collect-pmc가 먼저 확인. 최근 3,000편은 PMC에 늦게 올라오는 경우가 있어 매일 다시 봄
+- DB가 470MB를 넘거나 95번 표가 95,000편을 넘으면 멈춤(`skipped`)
+- 95번 표는 행 순서가 논문 번호라 행을 지우거나 끼워 넣으면 안 됨
+- 시험: `node --test --experimental-strip-types supabase/functions/collect-new/lib.test.ts`
+- 멈추기: `select cron.unschedule('new-papers-daily');`

@@ -4,7 +4,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('ko-KR');
   const when = s => s ? new Date(s).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '–';
-  const MODE = { hourly: '정기 수집', retry: '실패분 재수집', dois: 'DOI 지정', oa: '공개 원문 확인' }, STATE = { success: '✓ 성공', partial: '… 일부 완료', no_data: '– 대상 없음', failed: '✕ 실패', running: '실행 중' };
+  const MODE = { hourly: '정기 수집', retry: '실패분 재수집', dois: 'DOI 지정', oa: '공개 원문 확인', new: '새 논문 수집' }, STATE = { success: '✓ 성공', partial: '… 일부 완료', no_data: '– 대상 없음', failed: '✕ 실패', running: '실행 중' };
   let session = null, filter = 'all';
   try { session = JSON.parse(sessionStorage.getItem(KEY)); } catch { session = null; }
   const keep = s => { session = s && { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at }; try { s ? sessionStorage.setItem(KEY, JSON.stringify(session)) : sessionStorage.removeItem(KEY); } catch { /* 이 화면에서만 유지 */ } };

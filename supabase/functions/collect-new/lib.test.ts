@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { schoolsOf } from "./schools.ts";
+import { parseArticles } from "./lib.ts";
+test("소속 → 대학", () => {
+  const t = (s: string, w: string[]) => assert.deepEqual(schoolsOf(s), w, s);
+  t("Department of Chemistry, Seoul National University, Seoul 08826, Republic of Korea.", ["서울대학교"]);
+  t("Seoul National University of Science and Technology, Seoul, Korea", ["서울과학기술대학교"]);
+  t("Gongju National University of Education, Gongju, South Korea", ["공주교육대학교"]);
+  t("Chung-Ang Univ. College of Medicine, Seoul, Korea", ["중앙대학교"]);
+  t("Asan Medical Center, University of Ulsan College of Medicine, Seoul, Republic of Korea.", ["울산대학교"]);
+  t("Bucheon St. Mary's Hospital, The Catholic University of Korea, Seoul, Republic of Korea", ["가톨릭대학교"]);
+  t("KAIST, Daejeon, Korea; Korea University, Seoul, Korea", ["한국과학기술원", "고려대학교"]);
+  t("Korea University of Technology and Education, Cheonan, Korea", ["한국기술교육대학교"]);
+  t("Yonsei University Wonju College of Medicine, Wonju, Republic of Korea", ["연세대학교"]);
+  t("University of Science and Technology of China, Hefei, China", []);
+  t("Yeungnam University College of Medicine, Daegu, Korea", ["영남대학교"]);
+  t("Yeungnam University College, Daegu, Korea", ["영남이공대학교"]);
+  t("Harvard University, Boston, USA", []);
+  t("Korea Institute of Toxicology, Daejeon, Republic of Korea", []);
+  t("University of Science and Technology (UST), Daejeon, Republic of Korea", ["과학기술연합대학원대학교"]);
+  t("Kim Il Sung University, Pyongyang, DPR Korea", []);
+});
+const art = (o: { type?: string; aff?: string } = {}) => `<PubmedArticle><MedlineCitation><PMID Version="1">123</PMID><Article PubModel="Print"><Journal><JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month></PubDate></JournalIssue><Title>J Test &amp; Co</Title></Journal><ArticleTitle>Effect of <i>X</i> on p &lt; 0.05.</ArticleTitle><AuthorList><Author><LastName>Kim</LastName><ForeName>A B</ForeName><AffiliationInfo><Affiliation>${o.aff ?? "Inha University, Incheon, Korea"}</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Ajou University, Suwon, Korea</Affiliation></AffiliationInfo></Author></AuthorList><PublicationTypeList><PublicationType UI="1">${o.type ?? "Journal Article"}</PublicationType></PublicationTypeList><ArticleDate DateType="Electronic"><Year>2026</Year><Month>12</Month><Day>3</Day></ArticleDate></Article></MedlineCitation><PubmedData><ArticleIdList><ArticleId IdType="doi">10.1234/ABC</ArticleId></ArticleIdList><ReferenceList><Reference><ArticleIdList><ArticleId IdType="doi">10.9/no</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle>`;
+test("행 만들기", () => {
+  const { papers: [p], total } = parseArticles(`<S>${art()}</S>`);
+  assert.equal(total, 1);
+  assert.deepEqual(p.row, ["인하대학교 / 아주대학교", "2026", "Effect of X on p < 0.05.", "인하대학교 > Kim, A B | 아주대학교 > Kim, A B", "J Test & Co", "10.1234/abc", "2026-12-03", "2026 Dec", "", "N123", "123"]);
+});
+test("정오표는 제외", () => assert.equal(parseArticles(art({ type: "Published Erratum" })).papers.length, 0));
