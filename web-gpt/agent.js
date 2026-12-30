@@ -2,7 +2,7 @@
    관심 주제와 조건을 받아 목표 이해 → 계획 → 도구 호출 → 관찰 → 재계획 → 종료 순서로 연구실 후보와 근거를 정리합니다.
    - 다음에 쓸 도구는 앞 도구의 결과를 보고 AI(서버 함수 lab-agent)가 고릅니다. 코드가 허용된 도구와 입력값인지 확인한 뒤 실행합니다.
    - AI를 끄거나 AI가 실패하면 정해진 규칙 next()로 이어서 실행합니다. AI만 끄려면 supabase-config.js의 LC_SUPABASE에 agentAI: false
-   - 도구는 아래 TOOLS의 4개뿐이고 모두 읽기 전용입니다. 비교함 담기와 조건 바꾸기는 이용자가 눌러야만 합니다.
+   - 도구는 아래 TOOLS의 4개뿐이고 모두 읽기 전용입니다. 연구실함·비교함 담기와 조건 바꾸기는 이용자가 눌러야만 합니다.
    - 기존 함수(profile, lookups, LCMCP.yearly, LCAI.askLab, toggleCompare)를 그대로 씁니다. 연구실 자료 표는 바꾸지 않음.
    - 없애려면 index.html의 agent.js 줄만 지우면 됨 */
 (() => {
@@ -288,7 +288,7 @@
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-lca]'); if (!b) return; const w = b.dataset.lca;
       if (w === 'close') d.close(); if (w === 'stop') ctl?.abort(); if (w === 'save') download();
-      if (w === 'wide') go2({ anyRegion: true }); if (w === 'pick' && last?.options) pick(last.options[b.dataset.i]); if (w === 'compare') addCompare(); if (w === 'open') { const k = b.dataset.k; d.close(); openRow(k); if (!document.getElementById('viewer').open) document.getElementById('viewer').showModal(); }
+      if (w === 'wide') go2({ anyRegion: true }); if (w === 'pick' && last?.options) pick(last.options[b.dataset.i]); if (w === 'compare' || w === 'saved') addTo(w); if (w === 'open') { const k = b.dataset.k; d.close(); openRow(k); if (!document.getElementById('viewer').open) document.getElementById('viewer').showModal(); }
     });
     return d;
   }
@@ -306,14 +306,14 @@
   function draw(r) {
     const g = r.goal, items = r.picks.map(x => {
       const p = profile(x.k), a = r.sum[x.k];
-      return `<article class="lca-item"><label><input type="checkbox" value="${x.k}" aria-label="${esc(name(x.k))} 고르기"><span><h3>${esc(name(x.k))}</h3><small>${esc([p.school, p.department, p.lab ? p.person : ''].filter(Boolean).join(' · '))}${p.entryStatus ? ' · ' + esc(p.entryStatus) : ''}</small></span></label>
+      return `<article class="lca-item"><label><input type="checkbox" value="${x.k}" aria-label="${esc(name(x.k))} 고르기"><span><h3>${esc(name(x.k))}</h3><small>${esc([p.school, p.department, p.lab ? p.person : ''].filter(Boolean).join(' · '))}${p.entryStatus ? ' · ' + esc(p.entryStatus) : ''}</small><span data-in="${x.k}">${inBox(x.k)}</span></span></label>
       <dl><dt>찾은 이유</dt><dd>${esc(x.why.join(', '))}</dd>${p.topic ? `<dt>연구 주제</dt><dd>${esc(p.topic.slice(0, 160))}</dd>` : ''}<dt>공개 자료</dt><dd>${esc(recText(x, r))}</dd>${r.checkedNotices ? `<dt>모집 공고</dt><dd>${x.notices.length ? x.notices.slice(0, 2).map(n => esc(n.title) + ' <small>' + esc([n.target, dueText(n)].filter(Boolean).join(' · ')) + '</small>').join('<br>') : '연결된 공고 없음'}</dd>` : ''}
       ${a ? `<dt>AI 요약</dt><dd>${a.found ? esc(a.answer) + `<ul class="lca-ev">${a.evidence.map(e => `<li>${esc(e.label)}: ${esc(e.text)}</li>`).join('')}</ul>` : '공개 자료에서 관련 연구를 확인하지 못했어요.'}</dd>` : ''}</dl>
       <button type="button" class="btn" data-lca="open" data-k="${x.k}">상세 보기</button></article>`;
     }).join('');
     document.getElementById('lcaOut').innerHTML = steps(r.log) + (r.message ? `<p class="lca-msg">${esc(r.message)}</p>` : '') + (r.status === 'need_approval' ? '<div class="lca-act"><button type="button" class="btn primary" data-lca="wide">전국에서 다시 찾기</button></div>' : '') + (r.status === 'ask' ? `<div class="lca-act">${r.options.map((o, i) => `<button type="button" class="btn" data-lca="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>` : '')
       + (r.picks.length ? `<h3>${esc([g.region || '전국', g.terms.join(' '), g.degree && DEGREE[g.degree]].filter(Boolean).join(' · '))} 후보 ${r.picks.length}곳</h3>${r.broad ? '<p class="muted">조건에 모두 맞는 곳이 없어 일부 단어만 맞는 곳도 포함했어요.</p>' : ''}${items}
-      <div class="lca-act"><button type="button" class="btn primary" data-lca="compare">고른 연구실을 비교함에 담기</button><button type="button" class="btn" data-lca="save">결과 저장</button></div>` : '')
+      <div class="lca-act"><button type="button" class="btn primary" data-lca="saved">고른 연구실을 내 연구실함에 담기</button><button type="button" class="btn" data-lca="compare">비교함에 담기</button><button type="button" class="btn" data-lca="save">결과 저장</button></div><p id="lcaAdd" class="lca-msg" role="status" hidden></p>` : '')
       + (g ? `<ul class="lca-limits">${[...r.notes, ...LIMITS].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
   }
   async function go2(extra) {
@@ -329,11 +329,20 @@
     form.degree ||= understand(form).goal?.degree || ''; // 앞 문장에 있던 과정과 지역은 이어서 씀
     form.topic = [...areasIn(form.topic), o].join(' '); go2({ asked: true });
   }
-  function addCompare() {
-    const keys = [...document.querySelectorAll('#lcaOut input:checked')].map(e => e.value), fresh = keys.filter(k => !state.compare.includes(mainLab(k)));
-    if (!keys.length) return toast('담을 연구실을 먼저 골라 주세요.');
-    if (state.compare.length + fresh.length > 3) return toast(`비교함은 3곳까지예요. 지금 ${state.compare.length}곳이 담겨 있어요.`);
-    fresh.forEach(toggleCompare); if (!fresh.length) toast('이미 비교함에 있어요.');
+  // 이미 담은 곳인지 표시
+  const inBox = k => [['saved', '연구실함'], ['compare', '비교함']].filter(([w]) => state[w].includes(mainLab(k))).map(([, l]) => `<span class="lca-by">${l}에 담김</span>`).join('');
+  // 담기만 하고 빼지 않음. 여러 번 눌러도 이미 담긴 곳은 그대로 둠. 안내는 Agent 창에 가려지지 않게 창 안에 보여 줌
+  function addTo(what) {
+    const label = what === 'compare' ? '비교함' : '내 연구실함', say = t => { const el = document.getElementById('lcaAdd'); el.hidden = false; el.textContent = t; };
+    const picked = [...new Set([...document.querySelectorAll('#lcaOut input:checked')].map(e => mainLab(e.value)))], fresh = picked.filter(k => !state[what].includes(k)), had = picked.length - fresh.length;
+    if (!picked.length) return say('담을 연구실을 먼저 골라 주세요. 연구실 이름 왼쪽 칸을 누르면 골라져요.');
+    if (!fresh.length) return say(`고른 ${picked.length}곳은 이미 ${label}에 있어요. 그대로 두었어요.`);
+    const room = 3 - state.compare.length;
+    if (what === 'compare' && fresh.length > room) return say(room > 0 ? `비교함은 3곳까지예요. 지금 ${state.compare.length}곳이 있어 ${room}곳만 더 담을 수 있어요. 고른 곳을 줄이거나 내 연구실함에 담아 주세요.` : '비교함이 3곳으로 가득 찼어요. 비교·컨택 화면에서 빼고 담거나 내 연구실함에 담아 주세요.');
+    fresh.forEach(what === 'compare' ? k => window.toggleCompare(k) : k => window.toggleSave(k));
+    let kept = false; try { kept = localStorage.getItem('lc2_' + what) === JSON.stringify(state[what]); } catch { /* 저장 공간을 못 쓰는 브라우저 */ }
+    document.querySelectorAll('#lcaOut [data-in]').forEach(e => { e.innerHTML = inBox(e.dataset.in); });
+    say(`${label}에 ${fresh.length}곳을 담았어요.${had ? ` ${had}곳은 이미 있어 그대로 두었어요.` : ''} 지금 ${state[what].length}곳이 있어요.${kept ? '' : ' 다만 이 브라우저에 저장하지 못해, 창을 닫으면 사라질 수 있어요.'}`);
   }
   function report(r) {
     const g = r.goal;
