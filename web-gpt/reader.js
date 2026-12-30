@@ -5141,8 +5141,9 @@ function msg(s,t){
  if(!live(s))return;
  const artifactMiss=window.LCMCP&&/직접 열 수 있는 공개 원문을 찾지 못했/.test(t||'');
  const pubFree=artifactMiss&&!s.p?.retracted&&window.LCOA?.free?.(s.p?.k);
- if(pubFree)t='출판사가 무료로 공개한 논문이에요. 이 사이트 안에서는 바로 열 수 없어 출판사 페이지에서 읽을 수 있어요. (공개 여부 확인: Semantic Scholar)';
- else if(artifactMiss)t='공개(무료) 원문이 없는 논문이에요. 유료 논문은 출판사 페이지에서 볼 수 있어요. 가지고 있는 PDF가 있으면 불러와 주세요.';
+ const only=' 지금 아래에 보이는 글은 원문이 아니라 '+(s.base?.type==='초록'?'초록이에요.':s.base?.type==='요약'?'요약이에요.':'제목 등 서지 정보예요.');
+ if(pubFree)t='출판사가 무료로 공개한 논문이에요. 이 사이트 안에서는 바로 열 수 없어 출판사 페이지에서 읽을 수 있어요. (공개 여부 확인: Semantic Scholar)'+only;
+ else if(artifactMiss)t=(s.p?.doi||s.p?.pmid?'무료로 공개된 원문을 찾지 못했어요. 유료 논문이면 출판사 페이지에서 볼 수 있어요.':'논문 번호(DOI)가 확인되지 않아 제목으로 찾아봤지만 공개 원문을 찾지 못했어요. 아래에서 직접 찾아볼 수 있어요.')+' 가지고 있는 PDF가 있으면 불러와 주세요.'+only;
  set('nbBanner',t);
  if(artifactMiss){
   const p=s.p||{},doi=String(p.doi||'').replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi\s*/i,'').trim(),pm=String(p.pmid||'').trim(),reg=lcOriginalURL(s.base?.k);
@@ -5151,7 +5152,8 @@ function msg(s,t){
   if(/^10\.\d{4,9}\/\S+$/.test(doi))links.push(['https://doi.org/'+doi,pubFree?'출판사에서 무료로 읽기':'출판사 페이지(유료일 수 있음)']);
   if(/^\d{1,9}$/.test(pm))links.push(['https://pubmed.ncbi.nlm.nih.gov/'+pm+'/','PubMed']);
   const src=s.base?.source||'';if(/^https:\/\//.test(src)&&!links.some(x=>x[0]===src))links.push([src,'제공처 페이지']);
-  if(!links.length&&p.title)links.push(['https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Google 학술검색']);
+  if(!doi&&/[가-힣]/.test(p.title||''))links.push(['https://www.riss.kr/search/Search.do?query='+encodeURIComponent(p.title),'RISS에서 찾기']);
+  if(!doi&&!pm&&p.title)links.push(['https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Google 학술검색']);
   const b=el('nbBanner');if(b&&links.length)b.insertAdjacentHTML('beforeend',' '+links.map(([u,l])=>lcOpenLink(u,l)).join(' '))
  }
 }
@@ -5225,7 +5227,8 @@ async function acquire(s,p,d){
    }
   }catch(ex){if(signal.aborted)throw ex}
   if(!article)article=await OriginalFiles.paper(p,signal,report);
-  if(!article&&window.LCRESOLVE&&(p.doi||p.pmid||window.LCOA?.flagKey?.(p.k)==='1')){report('공개 원문을 찾아 받아오고 있어요. 처음 여는 논문은 10~40초 걸려요.');article=await LCRESOLVE.paper(p,signal).catch(e=>{if(signal.aborted)throw e;return null})}
+  if(window.LCIDS)await LCIDS(p); // DOI가 없던 교수 논문은 확인된 DOI를 먼저 붙임
+  if(!article&&window.LCRESOLVE&&(p.doi||p.pmid||/^1[23]-/.test(p.k)||window.LCOA?.flagKey?.(p.k)==='1')){report('공개 원문을 찾아 받아오고 있어요. 처음 여는 논문은 10~40초 걸려요.');article=await LCRESOLVE.paper(p,signal).catch(e=>{if(signal.aborted)throw e;return null});if(!article&&window.LCIDS)await LCIDS(p)}
   if(!article)article=await verifiedPaper(p,signal,report);
   if(!article)article=await fetchStudyArticle(p,signal,report);
   if(signal.aborted)return;

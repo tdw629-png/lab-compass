@@ -240,7 +240,7 @@
   async function resolveRaw(kind, ident, signal) {
     const qq = String(ident || '').trim().replace(/'/g, "''");
     if (!qq) throw Error('번호가 없어요');
-    const t0 = Date.now(); let id = '', gap = 2000;
+    const t0 = Date.now(); let id = '', gap = 1200;
     for (;;) {
       if (signal?.aborted) throw Error('중지');
       const st = String((await q('resolve', { kind, q: String(ident || '').trim() }, `select public.request_resolve('${kind}', '${qq}') as s`))?.[0]?.s || '');

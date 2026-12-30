@@ -46,6 +46,17 @@
       if (t) el.querySelector('b')?.insertAdjacentHTML('afterend', `<span class="nbPdfTag${here(k) ? '' : ' lcoFree'}">${t}</span>`);
     }
   }
+  /* DOI가 없는 교수 연결 논문(12·13번 표)에 제목·연도 일치로 확인된 DOI를 붙임(DB paper_ids). 인용 수와 초록도 그 DOI로 다시 조회 */
+  window.LCIDS = async p => {
+    if (!p || p.doi || p.pmid || !/^1[23]-\d+$/.test(p.k)) return;
+    try {
+      const r = await fetch(c.url + '/rest/v1/rpc/lc_paper_ids', { method: 'POST', signal: AbortSignal.timeout(6000), headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_keys: [p.k] }) });
+      const [doi, pmid] = (r.ok && (await r.json())?.[p.k]) || [];
+      if (/^10\.\d{4,9}\/\S+$/.test(doi || '')) { p.doi = doi; BOOK.reading.lookup[p.k] = doi; }
+      if (/^\d{1,9}$/.test(pmid || '')) p.pmid = pmid;
+      if (p.doi || p.pmid) (async () => { if (p.pending) await p.pending; p.moreChecked = false; await enrich(p, true); })().catch(() => {});
+    } catch { /* 없으면 제목으로 찾음 */ }
+  };
   const quiet = x => x.catch(() => {}); // 실패하면 원래 화면 그대로 둠
   const tiles = window.hydrateTiles, paper = window.displayPaper;
   if (typeof tiles === 'function') window.hydrateTiles = function (root) { const r = tiles.apply(this, arguments); if (root?.querySelectorAll) quiet(tags(root)); return r; };
