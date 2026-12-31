@@ -184,13 +184,13 @@ const state={route:'labs',saved:pref('saved',[]),compare:pref('compare',[]),dark
 /* 95번 표: 매일 자정 PubMed에서 자동으로 더해지는 새 논문(collect-new). 행은 DB에서 받아 기존 PubMed 표와 똑같이 검색 */
 META[95]={name:'새논문',headers:META[22].headers,title:'새로 등록된 국내 대학 소속 논문   PubMed 자동 수집',note:'PubMed에 새로 등록된 논문을 매일 자동으로 더합니다. 소속은 논문의 저자 표기 기준이며, 전공 및 교수 직위는 미확인입니다.',count:0,scope:'2026년 12월 17일 이후 PubMed에 새로 등록된 국내 대학 소속 논문입니다. 매일 자정에 더해집니다.'};
 const T={},mem={},lookups={},backrefs={},profiles={},labs=[7,11,10],big=[...Array.from({length:58},(_,i)=>i+22),95],groups={labs:[7,11],people:[10],career:[9],schools:[6],ust:[8],papers:[12,13,...big],patents:[15,16],projects:[17,18],notices:[2,3],admit:[5],seasons:[4],stats:[1,14,19,20,21]};
-groups.all=Object.values(groups).flat();
+groups.all=Object.entries(groups).flatMap(([k,v])=>k==='stats'?[]:v); /* 수집 현황표(stats)는 통합 검색과 메뉴에서 뺌. 주소 #stats로는 열림 */
 /* 메뉴별 '전체' 자료 구분 */
 groups.lab_all=[...groups.labs,...groups.people,...groups.career];groups.school_all=[...groups.schools,...groups.ust];groups.work_all=[...groups.papers,...groups.patents,...groups.projects];groups.recruit_all=[...groups.notices,...groups.admit,...groups.seasons];
 const TOTALS=['lab_all','school_all','work_all','recruit_all'],isWork=rt=>rt==='papers'||rt==='all'||rt==='work_all';
 const categories={labs:'교수·연구실',people:'연구자 후보',career:'구성원·진로',schools:'대학·캠퍼스',ust:'UST 스쿨',papers:'논문·학회 발표',patents:'특허',projects:'과제·보고서',notices:'연구생 모집',admit:'대학원 모집요강',seasons:'최근 모집 공고',stats:'통계·조사 기준',all:'전체 자료',lab_all:'전체',school_all:'전체',work_all:'전체',recruit_all:'전체'};
 const sections=[['home','홈'],['labs','연구실 찾기','people','career','lab_all'],['schools','대학·UST','ust','school_all'],['papers','연구 성과','patents','projects','work_all'],['notices','모집 일정','admit','seasons','recruit_all'],['study','논문 노트'],['compare','비교·컨택']];
-const choices={labs:'연구실·교수',all:'통합 검색',papers:'논문 검색',byname:'저자명 검색',patents:'특허 검색',projects:'과제·보고서',notices:'모집 공고',admit:'모집요강',schools:'대학 검색',ust:'UST 스쿨',people:'연구자 후보',career:'구성원·진로',seasons:'최근 모집 공고',stats:'통계·기준'};
+const choices={labs:'연구실·교수',all:'통합 검색',papers:'논문 검색',byname:'저자명 검색',patents:'특허 검색',projects:'과제·보고서',notices:'모집 공고',admit:'모집요강',schools:'대학 검색',ust:'UST 스쿨',people:'연구자 후보',career:'구성원·진로',seasons:'최근 모집 공고'};
 const ky=(t,j)=>+t*100000+j,keyOf=x=>Math.floor(x/100000)+'-'+x%100000, getRow=k=>{const [t,j]=k.split('-');return T[t]?.[j]||mem[k]},source=t=>t>=22?(t>=32&&t<=37||t>=72&&t<=79?'OpenAlex':'PubMed'):META[t].name;
 let lib,worker,rpcN=0,uid=0,rpc={},active={},last='',hits=[],pageToken=0,jobBusy=false,toastTimer,stack=[],viewSerial=0,regionMap={},schools=[],idxMap={};
 const decode64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
@@ -282,7 +282,7 @@ function ensureWorker(){
  worker.onerror=()=>{for(let k in rpc){rpc[k].reject(Error('검색 도구를 불러오지 못했습니다.'));delete rpc[k]}worker?.terminate();worker=null};
  worker.onmessage=async({data:m})=>{
   if(m.want!=null){try{const a=await bytes(m.want);worker.postMessage({dataId:m.want,bytes:a},[a.buffer])}catch(e){worker.postMessage({dataId:m.want,error:e.message})}return}
-  if(m.progress){if(m.uid===uid&&$('progress'))$('progress').innerHTML='<progress value="'+m.progress+'" max="'+m.total+'"></progress>논문 검색 중 '+Math.floor(m.progress*100/m.total)+'% · '+fmt(m.found)+'행 확인';return}
+  if(m.progress){if(m.uid===uid&&$('progress'))$('progress').innerHTML='<progress value="'+m.progress+'" max="'+m.total+'"></progress>논문 검색 중 '+Math.floor(m.progress*100/m.total)+'% · '+fmt(m.found)+'건 찾음';return}
   if(m.bylines&&m.uid===uid)Object.assign(mem,m.bylines);
   const id=m.page?'p'+m.page:'s'+m.uid,cb=rpc[id];if(cb){delete rpc[id];m.problem?cb.reject(Error(m.problem)):cb.resolve(m.found??m.results)}
  }
@@ -554,8 +554,7 @@ function methodBox(){
 }
 function rankBrowse(){
  const f=active.group||'',sub=active.major||'',keys=hits.map(x=>keyOf(x%1e7)),n=keys.filter(k=>figures(k)?.rank).length;
- const extraN=keys.filter(k=>profile(k)?.added).length;
- const viewCoverage='<p class="hint">'+(active.school||active.q||f||sub?'검색 결과 중 추가 조사 자료 '+fmt(extraN)+'건':'교수·연구실 자료를 수록한 학교·기관 '+fmt(board.scope.schools)+'곳 · 추가 조사한 '+fmt(board.scope.covered)+'곳에서 '+fmt(board.scope.extra)+'건 수록')+'<br>일부 학교는 강의 담당이나 과거 소속만 확인했습니다. 겸직·복수 소속과 명예교수를 포함해 실제 재직 인원과 다를 수 있습니다.</p>';
+ const viewCoverage='<p class="hint">일부 학교는 강의 담당이나 과거 소속만 확인했습니다. 겸직·복수 소속과 명예교수를 포함해 실제 재직 인원과 다를 수 있습니다.</p>';
  const opts=board.groups.flatMap(([ff,ss],j)=>!f||ff===f?[[String(j+1),ss]]:[]);
  return '<div class="fieldline">'+sel('분야','group',areaPairs,'전 분야')+sel('세부 전공','major',opts,'모든 전공')+'</div>'+
  '<div class="rank-count"><p>6개교 수록 실적 기준 · '+(n?'순위 산정 '+fmt(n)+'곳':'산정 대상 없음')+(keys.length>n?' · 보류 '+fmt(keys.length-n)+'곳':'')+'</p>'+methodBox()+'</div>'+viewCoverage
@@ -861,14 +860,14 @@ function family(rt){
 }
 function sidebar(){
  let r=state.route,opts='',fam=family(r),a=active;
- const dataTabs=(fam.length>1?[...fam.filter(k=>TOTALS.includes(k)),...fam.filter(k=>!TOTALS.includes(k))]:r==='all'?['all',...Object.keys(categories).filter(k=>k!=='all'&&!TOTALS.includes(k))]:[]).map(k=>`<button aria-pressed="${r===k}" class="sectionopt ${r===k?'active':''}" onclick="go('${k}',$('q').value)"><span>${categories[k]}</span><small>${fmt(num(k))}</small></button>`).join('');
+ const dataTabs=(fam.length>1?[...fam.filter(k=>TOTALS.includes(k)),...fam.filter(k=>!TOTALS.includes(k))]:r==='all'?['all',...Object.keys(categories).filter(k=>k!=='all'&&k!=='stats'&&!TOTALS.includes(k))]:[]).map(k=>`<button aria-pressed="${r===k}" class="sectionopt ${r===k?'active':''}" onclick="go('${k}',$('q').value)"><span>${categories[k]}</span><small>${fmt(num(k))}</small></button>`).join('');
  const selectSchool=()=>sel('대학·기관','school',[...new Set([...(a.school?[a.school]:[]),...(isWork(r)?schools:groups[r].flatMap(t=>(T[t]||[]).map(rr=>schoolOf(t,rr))).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')))])],'전체 대학·기관');
  if(dataTabs)opts+=band(r==='all'?'자료별 검색':'자료 구분',dataTabs);
  if(['labs','people','schools','seasons','career','admit','notices','papers','all','projects','patents',...TOTALS].includes(r)){
   opts+='<div class="band">'+(['labs','people','schools','lab_all','school_all'].includes(r)?sel('지역','region',[...new Set(T[6].map(r=>r[2]))].sort(),'전체 지역'):'')+(['schools'].includes(r)?sel('대학 구분','campus',[...new Set(T[6].map(r=>r[3]))]):['projects','patents'].includes(r)?sel('대학·기관','school',schools,'전체 대학·기관'):selectSchool())+'</div>';
  }
  if(['papers','patents','projects','admit','notices','all'].includes(r))opts+=band('파일',check('원본 파일 확인','original'));
- if(r==='labs')opts+=band('연구실 정보',check('이번에 추가한 자료','added')+check('명예·재직 확인 필요 제외','nohistory')+check('순위 산정 대상만','rated')+check('연구실명 공개','named')+check('이메일 공개','email')+check('모집 공고 연결','notice')+check('연구 성과 연결','flag'));
+ if(r==='labs')opts+=band('연구실 정보',check('명예·재직 확인 필요 제외','nohistory')+check('순위 산정 대상만','rated')+check('연구실명 공개','named')+check('이메일 공개','email')+check('모집 공고 연결','notice')+check('연구 성과 연결','flag'));
  if(r==='notices')opts+=band('모집 대상',sel('','degree',['학부','대학원'],'모든 대상')+sel('공고 유형','type',[['2','마감일 있음'],['3','상시·문의']]));
  if(r==='admit')opts+=band('입학 시기',sel('','term',['전기','후기'],'모든 학기')+sel('학년도','type',[2027,2026,2025,2024,2023]));
  if(r==='career')opts+=band('세부 구분',sel('','kind',['구성원','진로'],'전체 유형'));
@@ -880,7 +879,7 @@ function sidebar(){
   const ys=Array.from({length:42},(_,j)=>2026-j);if(r==='papers')ys.unshift(2027),ys.push(1975,1970);
   opts+=band('연도 범위','<div class="years">'+sel('','from',ys,'시작')+'<span>–</span>'+sel('','to',ys,'종료')+'</div><div class="row yrBtns"><button onclick="filters({from:1985,to:2026})">1985~2026</button><button onclick="filters({from:2022,to:2026})">최근 5년</button></div>')
  }
- if(['stats','all','papers'].includes(r))opts+=band('원자료',sel('','sheet',groups[r].map(t=>[t,META[t].name]),'전체 시트'));
+ if(r==='stats')opts+=band('원자료',sel('','sheet',groups[r].map(t=>[t,META[t].name]),'전체 시트'));
  return `<div class="panel flt"><div class="filterHead"><button class="ficon" onclick="this.closest('.flt').classList.toggle('expanded');this.setAttribute('aria-expanded',getComputedStyle(this.closest('.flt').querySelector('.bands')).display!=='none')" aria-expanded="${window.innerWidth>830}"  aria-label="필터 열기 또는 닫기">${ico('sliders-horizontal',18)}검색 필터 ${ico('chevron-down',16)}</button><button class="reset" onclick="go('${r}')">${ico('rotate-ccw',14)}초기화</button></div><div class="bands">${opts}</div></div>`
 }
 function schoolOf(t,r){return t===8?uni:t===13||t===16||t===18?r[1]:[1,14,20,21].includes(t)?'':r[0]}
@@ -1053,7 +1052,7 @@ function pager(p,n){
  const button=(v,str)=>`<button type="button" class="${v===p?'current':''}" ${v<1||v>n?'disabled':''} aria-label="${v} 페이지" onclick="turn(${v})">${str}</button>`;
  return `<div class="pager">${button(p-1,ico('chevron-left'))}${Array.from({length:end-start+1},(_,j)=>button(start+j,start+j)).join('')}${button(p+1,ico('chevron-right'))}<form onsubmit="event.preventDefault();turn(+this.elements[0].value)"><input aria-label="이동할 페이지" type="number" min="1" max="${n}" required value="${p}"> / ${fmt(n)} <button>이동</button></form></div>`
 }
-const hints={notices:'2026년 12월 17일에 확인한 공고입니다. 지원 전 원문에서 마감 시각과 충원 여부를 확인하세요.',admit:'2023~2027학년도 전형별 일정입니다. 원서 마감과 서류 마감이 다를 수 있습니다.',seasons:'학교별로 수록된 최신 학기에서 원서 마감이 가장 늦은 전형을 표시합니다. 한국 시간 기준이며 마감 시각과 변경 사항은 공고 원문에서 확인하세요.',projects:'진행 상태는 2026년 12월 17일과 공개된 과제 기간을 비교한 값입니다.',papers:'공저자별 실적과 색인 자료에는 같은 논문이 있을 수 있습니다. 연도는 발행 기준입니다.',patents:'출원·공개·등록 단계는 중복될 수 있습니다. 행 수에는 공동 발명과 반복 기록이 포함됩니다. 등록 이력은 현재 권리 상태를 뜻하지 않습니다. 연도는 수록 기준 연도입니다.',people:'논문 색인으로 찾은 연구자입니다. 교수 직위와 현재 소속은 프로필에서 확인하세요.',career:'연구실과 기관이 공개한 구성원 및 졸업 후 진로 사례입니다.',schools:'학교 코드와 캠퍼스를 기준으로 표시합니다. 한 대학이 여러 행에 나타날 수 있습니다.',all:'전체 행 기준입니다. 자료별로 동일한 연구나 연구자가 여러 번 나타날 수 있습니다.'};
+const hints={notices:'2026년 12월 17일에 확인한 공고입니다. 지원 전 원문에서 마감 시각과 충원 여부를 확인하세요.',admit:'2023~2027학년도 전형별 일정입니다. 원서 마감과 서류 마감이 다를 수 있습니다.',seasons:'학교별로 수록된 최신 학기에서 원서 마감이 가장 늦은 전형을 표시합니다. 한국 시간 기준이며 마감 시각과 변경 사항은 공고 원문에서 확인하세요.',projects:'진행 상태는 2026년 12월 17일과 공개된 과제 기간을 비교한 값입니다.',papers:'공저자별 실적과 색인 자료에는 같은 논문이 있을 수 있습니다. 연도는 발행 기준입니다.',patents:'출원·공개·등록 단계는 중복될 수 있습니다. 행 수에는 공동 발명과 반복 기록이 포함됩니다. 등록 이력은 현재 권리 상태를 뜻하지 않습니다. 연도는 수록 기준 연도입니다.',people:'논문 색인으로 찾은 연구자입니다. 교수 직위와 현재 소속은 프로필에서 확인하세요.',career:'연구실과 기관이 공개한 구성원 및 졸업 후 진로 사례입니다.',schools:'캠퍼스별로 표시해 한 대학이 여러 번 나타날 수 있습니다.',all:'같은 연구나 연구자가 여러 번 나타날 수 있습니다.'};
 async function renderResults(){
  const ticket=++pageToken,rt=state.route,a=active,n=hits.length,isLab=['labs','people'].includes(rt),size=isLab?12:16,pages=Math.max(1,Math.ceil(n/size)),p=Math.min(pages,a.page),keys=hits.slice((p-1)*size,p*size).map(v=>keyOf(v%1e7));
  const sort=rt==='seasons'?[['latest','최근 마감일순']]:isLab?[...(rt==='labs'?[['match','관련도순']]:[]),['name','이름순'],['school','학교순'],['papers','연결 논문순']]:['patents','papers','projects','admit'].includes(rt)?[['old','과거순']]:[];
@@ -1088,6 +1087,8 @@ function fieldValue(c,h){
  if(doi)return safeLink('https://doi.org/'+encodeURI(doi[1]).replace(/#/g,'%23'),x);
  return esc(x)
 }
+/* 이용자에게 필요 없는 관리용 항목. 모집 상태는 마감일로 계산한 표시가 위에 따로 있음 */
+const HIDE_FIELDS=new Set(['문헌 ID','번호 용도','학교 코드','발행 표기','등재 월','검색연도','확인 연수']);
 function fields(k,blank=true){
  const r=getRow(k),t=+k.split('-')[0];
  return '<dl class="fields">'+META[t].headers.map((h,i)=>{
@@ -1096,7 +1097,7 @@ function fields(k,blank=true){
   if((t===12||t===13)&&board.hidden[k]&&i===(t===12?1:2))v='개인 실적 연결 보류';
   if(t===4&&[10,11,12].includes(i)){const item=latestFor(+k.split('-')[1]);v=({10:item.start,11:item.end,12:item.r?.[11]})[i]}
   let empty=v==null||v==='';
-  return empty&&!blank?'':'<div><dt>'+esc(h)+'</dt><dd>'+(empty?'<span class="faint">미확인</span>':fieldValue(v,h))+'</dd></div>'
+  return empty&&!blank||HIDE_FIELDS.has(h)||t===2&&h==='모집 상태'?'':'<div><dt>'+esc(h==='번호와 원자료상 구분'?'출원·공개·등록 번호':h)+'</dt><dd>'+(empty?'<span class="faint">미확인</span>':fieldValue(v,h))+'</dd></div>'
  }).join('')+'</dl>'
 }
 function linked(k){
@@ -1143,7 +1144,7 @@ function displayDetail(k,y){OriginalFiles.leave();Patents.leave();Desk.leave();
  ${lcSourceDetails(k,r)}${direct?'<div class="row links">'+direct+'</div>':''}${p?.topic?'<div class="subject"><b>전공·연구 분야</b><p>'+esc(p.topic)+'</p></div>':''}
  ${p?rankInfo(k):t===4?latestDetail(k):''}${p&&window.LCField?LCField.slot(k):''}${askPanel(k)}${assoc?'<h3>연결 자료</h3><div class="assoc">'+assoc+'</div>':''}
  ${[4,5,6,7,8,9,10,11,12,13,15,17,18,19].includes(t)&&sch?`<div class="row morelinks"><button class="btn" onclick="openSchool('labs')">같은 대학 연구실</button><button class="btn" onclick="openSchool('papers')">대학 소속 논문</button><button class="btn" onclick="openSchool('admit')">대학원 입학 일정</button></div>`:''}
- <h3>원자료 상세</h3>${fields(k)}<div class="sourceinfo"><b>${esc(META[t].name)} · ${fmt(+k.split('-')[1]+1)}번째 기록</b><p>${esc(qualifier)}</p></div></div>`;
+ <h3>상세 정보</h3>${fields(k)}${t===6?'':`<div class="sourceinfo"><p>${esc(qualifier)}</p></div>`}</div>`;
  document.body.classList.add('blocked');if(!el.open)el.showModal();el.scrollTop=y;
  let ix=expanded.findIndex(([label])=>label==='논문·학회 발표');
  if(ix>=0&&p&&el.querySelector('[data-group="'+ix+'"]'))el.querySelector('[data-group="'+ix+'"]').open=true;
@@ -1506,7 +1507,7 @@ const LCTrend=(()=>{
   if(!ok){el.innerHTML='<p class="muted">지금은 DB에 연결할 수 없어 연도별 추이를 보여 드릴 수 없어요. 잠시 후 다시 열어 주세요.</p>';return}
   const empty=list.every(p=>!(st.data[p.key]||[]).some(r=>r.kind===st.kind));
   el.innerHTML=`<h2>연도별 실적 추이</h2>${controls()}${empty?'<p class="muted">선택한 종류의 연결 자료가 없어요. 최근 임용되었거나 자료가 아직 연결되지 않은 교수님일 수 있어요.</p>':svg(list)+legend(list)}
-   <p class="muted">Supabase lab_yearly 집계 · 사이트에 연결된 논문·특허·과제 기준 · 과제는 시작 연도 기준</p>`
+   <p class="muted">사이트에 연결된 논문·특허·과제 기준 · 과제는 시작 연도 기준</p>`
  }
  function set(group,val){if(group==='kind')st.kind=val;else st.span=Number(val);mount()}
  return {mount,set}
@@ -1746,7 +1747,7 @@ function refreshPaper(p){
  const c=p.cite,m=p.j,base=p.base;
  $('readMetrics').innerHTML=`<div><span>논문 피인용 수</span><b>${c?fmt(c.count)+'회':p.done?'미확인':'조회 중'}</b><small>${c?esc(c.source+' · '+c.day):p.done?'출처에서 수치를 확인하지 못했습니다.':'공개 색인 조회'}</small></div>
  <div><span>학술지 지표</span><b>${m?esc(m.metric):'미확인'}</b><small>${esc(journalNote(p))}</small></div>`;
- $('readNote').textContent='논문을 읽거나 AI에 질문해도 피인용 수는 올라가지 않습니다. '+(m?'학술지 지표는 개별 논문의 질을 보장하지 않습니다. ':'')+(!m&&base?'수록 자료 중 같은 학술지 '+fmt(base[0])+'편('+base[2]+'~'+base[3]+'년)의 피인용 중앙값은 '+base[1]+'회입니다. 일부 표본의 값입니다.':'');
+ $('readNote').textContent=(m?'학술지 지표는 개별 논문의 질을 보장하지 않습니다. ':'')+(!m&&base?'수록 자료 중 같은 학술지 '+fmt(base[0])+'편('+base[2]+'~'+base[3]+'년)의 피인용 중앙값은 '+base[1]+'회입니다. 일부 표본의 값입니다.':'');
  $('readBody').innerHTML=bodyOf(p);$('readHeading').textContent=p.sum?'연구 요약':p.abstract?'논문 초록':'연구 내용';
  $('readRetry').hidden=!!(p.retracted||!p.done||readingReady(p)||p.pending);
  $('paperAuthor').textContent=(p.t<22&&!p.extraAuthors&&!board.ident[p.k]&&p.author?'확인한 교수·저자 일부  ·  ':'')+(p.extraAuthors||p.author||'저자 미확인');
@@ -1784,9 +1785,9 @@ function displayPaper(k,y){
  <details id="insertAbs" hidden><summary>초록 직접 입력</summary><form onsubmit="pasteAbs(event)"><textarea name="abstract" aria-label="초록 붙여넣기" placeholder="논문 초록을 붙여 넣으세요. 이 창에서만 사용합니다." required maxlength="20000"></textarea><small class="muted">AI는 앞 6,000자까지만 읽어요.</small><button class="btn">초록 반영</button></form></details>
  <details class="readMore"><summary>서지·요약에 질문하기${window.LCAI?'':' · 기기 AI'}</summary>${askPanel(k)}</details>
  ${window.LCField?LCField.slot(k):''}
- <h3>주제가 비슷한 논문</h3><p class="hint">아래 추천은 다른 연구실의 논문도 포함합니다. 제목에 공통으로 쓰인 핵심어와 희소성, 학술지 일치를 기준으로 최대 3편을 추천합니다.</p><div id="relatedRead">관련 연구를 찾고 있어요.</div>
+ <h3>주제가 비슷한 논문</h3><p class="hint">아래 추천은 다른 연구실의 논문도 포함합니다. 최대 3편을 추천합니다.</p><div id="relatedRead">관련 연구를 찾고 있어요.</div>
  ${expanded.length?'<h3>연결된 교수·연구실</h3><div class="records">'+expanded.flatMap(([,keys])=>keys.map(x=>record(x))).join('')+'</div>':''}
- <details class="readMore"><summary>원자료 상세${ico('chevron-down',18)}</summary><div class="row links">${p.j?safeLink(p.j.url,'저널 지표 근거'):''}${p.sum?.url?safeLink(p.sum.url,'요약 근거'):''}<span id="openAccess"></span></div>${fields(k)}</details></div>`;
+ <details class="readMore"><summary>상세 정보${ico('chevron-down',18)}</summary><div class="row links">${p.j?safeLink(p.j.url,'저널 지표 근거'):''}${p.sum?.url?safeLink(p.sum.url,'요약 근거'):''}<span id="openAccess"></span></div>${fields(k)}</details></div>`;
  document.body.classList.add('blocked');if(!el.open)el.showModal();
  Desk.start(p);refreshPaper(p);el.scrollTop=y;
  if(el.querySelector('.inside')){enrich(p).catch(()=>{});showSimilar(p)}
@@ -3080,7 +3081,7 @@ function askPanel(k){
  <form novalidate onsubmit="event.preventDefault();askNow(this.elements.q.value)"><input type="text" name="q" id="inputAsk" placeholder="이 자료에서 궁금한 점을 적어 주세요" value="${esc(askDrafts.get(k)||'')}" oninput="askDrafts.set(stack.at(-1).k,this.value)" aria-label="자료에 질문" aria-describedby="askNotice" required autocomplete="off" maxlength="420"><button type="submit" id="askSend">${ai?'질문하기':'찾기'}</button><button type="button" id="askStop" onclick="stopAsk()" hidden>중지</button></form><div role="status" id="askLive"></div></section>`
 }
 function askNotice(ai){
- return ai?'<strong>첫 질문 시 약 370MB 다운로드</strong> · Qwen2.5 0.5B가 이 기기에서 답변합니다. PC와 Wi-Fi 사용을 권장합니다. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.':'모델 다운로드 없이 이 자료와 연결 기록에서 관련 문장과 수치를 찾습니다.'
+ return ai?'<strong>첫 질문 시 약 370MB 다운로드</strong> · Qwen2.5 0.5B가 이 기기에서 답변합니다. PC와 Wi-Fi 사용을 권장합니다. AI가 잘못 답할 수 있으니 함께 표시되는 근거를 확인하세요.':'이 자료와 연결된 기록에서 관련 문장과 수치를 찾아 드려요.'
 }
 function changeAskMode(mode){
  const k=stack.at(-1)?.k;if(!k)return;
@@ -5041,11 +5042,11 @@ const LocalArchive=(()=>{
  const ready=d=>location.protocol!=='file:'&&OriginalFiles.keys(d.k).length>0||connected.has(d.tag)||included(BOOK.reading.papers[d.doi.toLowerCase()]);
  const name=tag=>tag==='web'?'추가 원본':tag==='15편'?'김병오 교수님 15편':'PMC '+tag;
  function input(label='원문 ZIP 연결'){return `<label class="nbAdd">${esc(label)}<input type="file" accept=".zip,application/zip" multiple aria-label="${esc(label)}" onchange="LocalArchive.mount(this)"></label>`}
- function intro(){return `<section id="archiveBox" class="nbDesk zipBox"><div class="zipTop"><h2>원문 보관함 <small>${all.length}편</small></h2>${input()}</div>
- <p class="nbSmall">논문을 누르면 원본을 불러옵니다. 일부 파일은 발행처 연결이 필요합니다. 기존 ZIP이 있으면 연결해 이 탭에서만 읽을 수 있습니다. PMC 자료 제공 · 미국 국립의학도서관(NLM). 2026.12.17 기준이며 이후 변경될 수 있습니다.</p>
- <div id="zipStatus" role="status"></div><div class="zipRow"><input class="zipSearch" type="search" value="${esc(query)}" placeholder="제목, 저자, 교수명, DOI" aria-label="보관함에서 검색" oninput="LocalArchive.setQuery(this.value)"><select aria-label="원문 묶음 선택" onchange="LocalArchive.setFilter(this.value)"><option value="">전체 원문</option><option value="web" ${filter==='web'?'selected':''}>추가 원본</option><option value="available"  ${filter==='available'?'selected':''}>바로 읽기</option>${Object.keys(packs).sort().map(k=>`<option value="${k}" ${filter===k?'selected':''}>${name(k)} · ${packs[k].n}편</option>`).join('')}</select></div><div id="zipList"></div></section>`}
+ function intro(){return `<section id="archiveBox" class="nbDesk zipBox"><div class="zipTop"><h2>원문 보관함 <small>${all.length}편</small></h2></div>
+ <p class="nbSmall">논문을 누르면 원본을 불러옵니다. 일부는 발행처 페이지로 연결됩니다. PMC 자료 제공 · 미국 국립의학도서관(NLM).</p>
+ <div id="zipStatus" role="status"></div><div class="zipRow"><input class="zipSearch" type="search" value="${esc(query)}" placeholder="제목, 저자, 교수명, DOI" aria-label="보관함에서 검색" oninput="LocalArchive.setQuery(this.value)"><select aria-label="원문 보기 조건" onchange="LocalArchive.setFilter(this.value)"><option value="">전체 원문</option><option value="available"  ${filter==='available'?'selected':''}>바로 읽기</option></select></div><div id="zipList"></div></section>`}
  function status(t){
-  if($('zipStatus'))$('zipStatus').innerHTML=(t?esc(t)+' · ':'')+'ZIP '+connected.size+'개 연결 · '+all.filter(ready).length+'편 원본 연결'+(connected.size?' <button type="button" class="nbBtn nbPlain" onclick="LocalArchive.forget()">연결 해제</button>':'')
+  if($('zipStatus'))$('zipStatus').innerHTML=(t?esc(t):'')+(connected.size?' <button type="button" class="nbBtn nbPlain" onclick="LocalArchive.forget()">연결 해제</button>':'')
  }
  function show(){
   if(!$('zipList'))return;
@@ -5055,7 +5056,7 @@ const LocalArchive=(()=>{
    const text=[d.title,d.who,d.credit,d.doi,d.year].join(' ').normalize('NFKC').toLowerCase();
    return q.every(v=>text.includes(v))
   });
-  $('zipList').innerHTML=`<p class="nbSmall">검색 결과 ${rows.length}편</p>`+rows.slice(0,limit).map(d=>`<button class="zipEntry" type="button" onclick="LocalArchive.open('${d.k}')"><span><b>${esc(d.title)}</b><small>${esc([d.year,d.who||d.credit.split(' · ')[0],name(d.tag)].join(' · '))}</small></span><em class="${ready(d)?'ok':''}">${ready(d)?'원문 읽기':'공개 원문 찾기'}</em></button>`).join('')+(rows.length>limit?'<button type="button" class="nbBtn" onclick="LocalArchive.more()">12편 더 보기</button>':'')
+  $('zipList').innerHTML=`<p class="nbSmall">검색 결과 ${rows.length}편</p>`+rows.slice(0,limit).map(d=>`<button class="zipEntry" type="button" onclick="LocalArchive.open('${d.k}')"><span><b>${esc(d.title)}</b><small>${esc([d.year,d.who||d.credit.split(' · ')[0]].join(' · '))}</small></span><em class="${ready(d)?'ok':''}">${ready(d)?'원문 읽기':'공개 원문 찾기'}</em></button>`).join('')+(rows.length>limit?'<button type="button" class="nbBtn" onclick="LocalArchive.more()">12편 더 보기</button>':'')
  }
  async function open(k){
   try{await fetchKeys([k,board.skip[k]].filter(Boolean));if(state.route==='study')openRow(k)}catch{toast('자료를 불러오지 못했습니다. 연결 상태를 확인하세요.')}
@@ -5095,6 +5096,7 @@ const LocalArchive=(()=>{
   return null
  }
  function hint(p){
+  return ''; // ZIP 연결 안내는 이용자에게 보이지 않게 함
   const item=pdfs[p?.doi];if(!item||!packs[item.tag]||ready(item)||p.retracted)return '';
   return `<div class="zipHint">${input(name(item.tag)+' ZIP 연결')}<span>${esc(packs[item.tag].file)} 파일에서 원문을 열 수도 있습니다.</span></div>`
  }

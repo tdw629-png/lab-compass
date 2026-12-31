@@ -21,7 +21,7 @@
     if (!r.done) return '<p class="muted">문서를 찾아 읽고 있어요…</p>';
     if (r.error) return `<p class="lcq-none" role="alert">${e(r.error)}</p><div class="lcq-ex"><button type="button" class="btn" data-lcq="retry" data-i="${i}">다시 시도</button></div>`;
     if (r.status !== 'ok') return `<p class="lcq-none">${e(r.answer)} 다른 표현으로 다시 물어보거나, 연구실을 찾는 질문이라면 연구실 탐색 Agent를 이용해 주세요.</p>${window.LCAgent ? '<div class="lcq-ex"><button type="button" class="btn" data-lcq="agent">연구실 탐색 Agent 열기</button></div>' : ''}`;
-    return `<p>${e(r.answer)}</p><ul class="lcq-src" aria-label="답변에 사용한 문서">${r.sources.map(d => `<li><b>${e(d.title)} › ${e(d.section)}${d.confirmed ? '' : ' (확인 필요)'}</b><small>${e(d.id)} · 버전 ${e(d.version)} · 출처 ${e(d.files.join(', ') || '확인된 출처 없음')}</small><details><summary>문서 원문 보기</summary><p>${e(d.text)}</p></details></li>`).join('')}</ul>`;
+    return `<p>${e(r.answer)}</p><ul class="lcq-src" aria-label="답변에 사용한 문서">${r.sources.map(d => `<li><b>${e(d.title)} › ${e(d.section)}${d.confirmed ? '' : ' (확인 필요)'}</b><details><summary>문서 원문 보기</summary><p>${e(d.text)}</p><small>문서 번호 ${e(d.id)}</small></details></li>`).join('')}</ul>`;
   }
   function draw() {
     $('#lcqLog').innerHTML = rows.length ? rows.map((r, i) => `<p class="lcq-q">${e(r.q)}</p><div class="lcq-a">${answerHTML(r, i)}</div>`).join('') : `<p class="muted">이렇게 물어볼 수 있어요.</p><div class="lcq-ex">${ASK.map((q, i) => `<button type="button" class="btn" data-lcq="ex" data-i="${i}">${q}</button>`).join('')}</div>`;
