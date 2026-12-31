@@ -365,7 +365,8 @@ function contact(k){state.contactKey=k;go('compare');setTimeout(()=>$('org-conta
 function dark(){state.dark=!state.dark;savePrefs();nav()}
 function nav(){
  document.documentElement.classList.toggle('dark',state.dark);
- $('nav').innerHTML=sections.map(([rt,l,...sub])=>`<button onclick="go('${rt}')" ${[rt,...sub].includes(state.route)?'aria-current="page"':''}><span class="full-label">${l}</span><span class="short-label">${({home:'홈',labs:'연구실',schools:'대학·UST',papers:'연구 성과',notices:'모집 일정',study:'노트',compare:'비교'})[rt]}</span>${rt==='compare'&&state.compare.length?'<em>'+state.compare.length+'</em>':''}</button>`).join('');
+ /* 메뉴를 누르면 '전체' 탭부터 보여 줌. 전체 탭이 없는 메뉴는 그대로 */
+ $('nav').innerHTML=sections.map(([rt,l,...sub])=>`<button onclick="go('${sub.find(k=>TOTALS.includes(k))||rt}')" ${[rt,...sub].includes(state.route)?'aria-current="page"':''}><span class="full-label">${l}</span><span class="short-label">${({home:'홈',labs:'연구실',schools:'대학·UST',papers:'연구 성과',notices:'모집 일정',study:'노트',compare:'비교'})[rt]}</span>${rt==='compare'&&state.compare.length?'<em>'+state.compare.length+'</em>':''}</button>`).join('');
  $('tools').innerHTML=`<button title="내 연구실함" class="book ${state.route==='saved'?'on':''}" onclick="go('saved')" aria-label="내 연구실함">${ico('bookmark',19)}<span>내 연구실함</span>${state.saved.length?'<em>'+state.saved.length+'</em>':''}</button><button class="icon" onclick="dark()" aria-label="${state.dark?'밝게':'어둡게'} 보기">${ico(state.dark?'sun':'moon',20)}</button>`;
  const current=$('nav').querySelector('[aria-current]');if(current&&$('nav').scrollWidth>$('nav').clientWidth)$('nav').scrollLeft=current.offsetLeft-26
 }
