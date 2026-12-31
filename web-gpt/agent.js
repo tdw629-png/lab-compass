@@ -6,7 +6,7 @@
    - 기존 함수(profile, lookups, LCMCP.yearly, LCAI.askLab, toggleCompare)를 그대로 씁니다. 연구실 자료 표는 바꾸지 않음.
    - 없애려면 index.html의 agent.js 줄만 지우면 됨 */
 (() => {
-  const LIMIT = { calls: 8, ms: 60000, retry: 1, pool: 30, show: 5, ai: 2, plans: 4, planMs: 8000 };
+  const LIMIT = { calls: 8, ms: 150000, retry: 1, pool: 30, show: 5, max: 10, together: 3, plans: 4, planMs: 8000 };
   const REGIONS = ['서울', '경기', '인천', '강원', '대전', '세종', '충북', '충남', '대구', '경북', '부산', '울산', '경남', '광주', '전북', '전남', '제주'];
   const DEGREE = { '': '정하지 않음', under: '학부연구생', master: '석사과정', doctor: '박사과정' };
   const FIT = { under: /학부/, master: /석사|대학원|석·박/, doctor: /박사|대학원|석·박/ };
@@ -101,7 +101,7 @@
     // 서버 AI(ai-read)가 연구실의 공개 자료만 읽고 답함. 근거 자료가 없으면 found=false
     async summarize_lab({ key, terms }, signal) {
       const p = profile(key); if (!window.LCAI) throw Error('이 화면에서는 AI 요약을 쓸 수 없어요');
-      const o = await window.LCAI.askLab(key, `최근 연구 가운데 "${terms.join(' ')}"와 관련된 것은 무엇이고, 어떤 방법이나 대상을 다루나요?`, signal);
+      const o = await window.LCAI.askLab(key, linkedOf(key) ? `최근 연구 가운데 "${terms.join(' ')}"와 관련된 것은 무엇이고, 어떤 방법이나 대상을 다루나요?` : `자료에 적힌 연구 주제는 무엇이고, "${terms.join(' ')}"와 관련된 내용은 무엇인가요?`, signal);
       const own = o.found && o.evidence?.length;
       return { found: !!own, answer: own ? o.answer : '', evidence: own ? o.evidence.map(e => ({ label: e.label, text: e.text, key: e.key })) : [], school: p.school };
     }
@@ -114,14 +114,17 @@
   // DB 응답이 늦어 사이트가 내장 자료로 대신 보여 주는 때(reader.js의 lcMore, LCDB)에는 빠진 연구실·공고가 있을 수 있음을 알림
   const PART = '지금 DB 연결이 느려 일부 자료만으로 찾았어요. 최근에 추가된 연구실이나 공고가 빠졌을 수 있으니 잠시 뒤 새로고침하고 다시 찾아 주세요.';
   const partial = () => { try { return !LCDB_MORE[7]?.length || [2, 3, 7].some(t => LCDB.source[t] === 'bin'); } catch { return false; } };
-  const canSum = s => s.goal.ai && window.LCAI && !s.aiOff && Object.keys(s.sum).length < LIMIT.ai;
+  const countOf = f => Math.min(LIMIT.max, Math.max(1, Math.trunc(Number(f.count)) || LIMIT.show)); // 화면에서 고른 연구실 수(1~10곳)
+  // 보여 줄 연구실은 모두 요약함. 논문·특허·과제가 연결되지 않은 곳은 수록된 연구 주제만 근거로 씀. 어디를 요약할지 AI에게 고르게 하지 않음
+  const toSum = s => s.goal.ai && window.LCAI && !s.tried.summarize_lab ? (s.picks ??= choose(s)).filter(x => canRead(x.k)).map(x => x.k) : [];
+  const canRead = k => linkedOf(k) || String(profile(k).topic || '').trim(); // 읽을 자료가 하나라도 있는 곳
   // 3-1. AI가 고르기. 판단이 필요한 곳(문장 이해, 요약할 후보 고르기)에서만 부르고, 순서가 정해진 단계는 바로 실행함
   //      Gemini의 1분당 호출 한도를 논문 요약·질문과 함께 쓰기 때문
   function choices(s) {
     if (!s.found) return s.asked ? ['search_labs'] : ['search_labs', 'ask_user'];
     if (!s.tried.check_notices && (s.goal.notice || s.goal.degree)) return ['check_notices'];
     if (!s.tried.get_records && s.found.items.some(x => linkedOf(x.k))) return ['get_records'];
-    return canSum(s) && (s.picks ??= choose(s)).some(x => !s.sum[x.k] && x.linked) ? ['summarize_lab', 'finish'] : ['finish'];
+    return [toSum(s).length ? 'summarize_lab' : 'finish'];
   }
   function action(s, tool, args, why) {
     const g = s.goal, items = s.found?.items.map(x => x.k);
@@ -130,7 +133,7 @@
     if (tool === 'search_labs') return { tool, args: { terms: g.terms, region: g.region, mode: 'all', notice: g.notice }, why };
     if (tool === 'check_notices') return { tool, args: { keys: items, degree: g.degree }, why: why || '연결된 모집 공고의 마감일을 확인해요' };
     if (tool === 'get_records') return { tool, args: { keys: items.filter(linkedOf) }, why: why || '연결된 실적이 있는 곳의 최근 자료를 비교해요' };
-    return { tool, args: { key: s.picks[args.n - 1].k, terms: g.terms }, why: name(s.picks[args.n - 1].k) + ': ' + (why || '공개 자료를 읽어요') };
+    const keys = toSum(s); return { tool, args: { keys, terms: g.terms }, why: '찾은 연구실 ' + keys.length + '곳의 공개 자료를 모두 읽고 요약해요' };
   }
   async function planAI(state, signal) {
     const c = window.LC_SUPABASE, ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, LIMIT.planMs);
@@ -154,7 +157,6 @@
       s.goal = { terms: terms.length ? terms : a.terms, region: f.anyRegion ? '' : f.region || a.region || '', fromText: !f.region && !!a.region, degree: f.degree || a.degree || '', notice: !!f.notice || a.notice === true || WANT.test(f.topic), ai: f.ai !== false };
     }
     if (d.tool === 'ask_user' && (typeof a.question !== 'string' || !texts(a.options))) throw Error('입력값 오류');
-    if (d.tool === 'summarize_lab') { const x = s.picks?.[a.n - 1]; if (!x || s.sum[x.k] || !x.linked) throw Error('후보 번호 오류'); }
     return { ...action(s, d.tool, a, /가장|번째|\d\s*번|1위/.test(d.why) ? '' : String(d.why || '').slice(0, 90)), by: 'ai' };
   }
   async function decide(s, planner, signal) {
@@ -164,11 +166,11 @@
     if (s.plans >= LIMIT.plans) return next(s);
     s.plans++;
     try {
-      const f = s.form, g = s.goal, hide = (x, p) => String(p.topic || p.major || p.department || '').split(p.person || '\u0000').join('');
+      const f = s.form, g = s.goal;
       return accept(s, await planner({
-        request: f.topic, region: f.anyRegion ? '' : g?.region ?? f.region ?? '', degree: g?.degree ?? f.degree ?? '', notice: g?.notice ?? !!f.notice, ai: g ? !!canSum(s) : f.ai !== false, asked: !!s.asked,
+        request: f.topic, region: f.anyRegion ? '' : g?.region ?? f.region ?? '', degree: g?.degree ?? f.degree ?? '', notice: g?.notice ?? !!f.notice, ai: false, asked: !!s.asked,
         found: s.found && { total: s.found.total, withRecords: s.found.items.filter(x => linkedOf(x.k)).length }, checked: true, records: true, // 이 단계들은 위에서 이미 끝났거나 필요하지 않음
-        cands: can.includes('summarize_lab') ? s.picks.map(x => ({ topic: hide(x, profile(x.k)).slice(0, 160), linked: x.linked, open: x.open > 0, done: !!s.sum[x.k] })) : [],
+        cands: [], // 요약은 보여 줄 곳을 모두 하므로 AI가 고를 것이 없음
         steps: s.log.map(r => NAME[r.tool] + ': ' + (r.state === 'ok' ? r.note : '실패'))
       }, signal), can);
     } catch (e) {
@@ -191,10 +193,7 @@
       tried.get_records = 'skip';
     }
     s.picks ??= choose(s);
-    if (canSum(s)) {
-      const p = s.picks.slice(0, LIMIT.ai).find(x => !s.sum[x.k] && x.linked);
-      if (p) return { tool: 'summarize_lab', args: { key: p.k, terms: g.terms }, why: name(p.k) + '의 공개 자료를 읽어요' };
-    }
+    if (toSum(s).length) return action(s, 'summarize_lab', {}, '');
     return { end: 'done' };
   }
   const name = k => { const p = profile(k); return p.lab || p.person || p.department || p.school; };
@@ -207,7 +206,7 @@
     const sum = x => x.recent ? x.recent.paper + x.recent.patent + x.recent.project : x.linked;
     list.sort((a, b) => (g.notice ? b.open - a.open : 0) || b.score - a.score || a.weak - b.weak || b.open - a.open || sum(b) - sum(a) || a.k.localeCompare(b.k));
     if (g.notice && s.notices && !list.some(x => x.open)) s.notes.push('찾은 후보와 연결된 모집 공고가 없어요. 공고를 올리지 않는 연구실도 많으니 연구실에 직접 확인해 주세요.');
-    return list.slice(0, LIMIT.show);
+    return list.slice(0, countOf(s.form));
   }
 
   /* ---- 4. 실행 루프: 행동 → 관찰 → 재판단. 한도에 닿으면 그때까지의 결과로 끝냄 ---- */
@@ -241,7 +240,7 @@
           const row = { no: s.calls, tool: a.tool, by: a.by || 'rule', why: a.why, state: 'run', note: '' }, t = performance.now(); s.log.push(row); onStep(s);
           try {
             await new Promise(r => setTimeout(r)); // 진행 상태를 먼저 그림
-            const out = await guard(Promise.resolve(tools[a.tool](a.args, ctl.signal)));
+            const out = await guard(a.tool === 'summarize_lab' ? sumAll(s, a.args, tools.summarize_lab, ctl.signal, (n, all) => { row.note = n + ' / ' + all + '곳 완료'; onStep(s); }) : Promise.resolve(tools[a.tool](a.args, ctl.signal)));
             row.state = 'ok'; row.ms = Math.round(performance.now() - t); s.tried[a.tool] = 'ok';
             observe(s, a, out, row); if (a.tool !== 'summarize_lab') s.picks = null; onStep(s); break;
           } catch (e) {
@@ -255,25 +254,44 @@
       }
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
   }
+  // 여러 연구실을 한 번에 3곳씩 요약. 한 곳이 실패해도 나머지는 이어서 하고, 이용 한도에 닿으면 멈춤
+  const madeSum = new Map(); // 같은 화면을 보는 동안 같은 주제로 다시 찾으면 AI를 다시 부르지 않음
+  async function sumAll(s, { keys, terms }, tool, signal, tick) {
+    const wait = [...keys]; let done = 0, limited = false; tick(0, keys.length);
+    const work = async () => {
+      while (wait.length && !limited && !signal.aborted) {
+        const key = wait.shift(), memo = key + '|' + terms.join(' ');
+        try { const out = madeSum.get(memo) || await tool({ key, terms }, signal); if (signal.aborted) return; s.sum[key] = out; madeSum.set(memo, out); }
+        catch (e) { if (signal.aborted) return; if (/사용량|너무 많아/.test(e?.message)) limited = true; s.sum[key] = { failed: true }; }
+        tick(++done, keys.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(LIMIT.together, keys.length) }, work));
+    wait.forEach(k => { s.sum[k] = { failed: true }; });
+    const bad = keys.filter(k => s.sum[k]?.failed).length;
+    if (bad === keys.length) throw Error(limited ? 'AI 이용 한도에 닿았어요' : 'AI가 답하지 않았어요');
+    if (bad) s.notes.push(bad + '곳은 AI 요약을 만들지 못했어요.' + (limited ? ' AI 이용 한도에 닿아 잠시 뒤 다시 이용할 수 있어요.' : ' 상세 화면에서 다시 질문할 수 있어요.'));
+    return { made: keys.length - bad, all: keys.length };
+  }
   function observe(s, a, out, row) {
     if (a.tool === 'search_labs') { if (!Array.isArray(out?.items)) throw Error('찾기 결과 형식이 달라요'); s.found = out; row.note = out.total ? num(out.total) + '곳 찾음' + (out.total > out.items.length ? ', 상위 ' + out.items.length + '곳 검토' : '') : '맞는 곳 없음'; }
     if (a.tool === 'check_notices') { s.notices = out; const v = Object.values(out).flat(); row.note = `지원할 수 있는 공고 ${v.filter(n => n.fit && n.state === 'open').length}건, 확인 필요 ${v.filter(n => n.fit && n.state === 'ask').length}건, 마감 ${v.filter(n => n.state === 'closed').length}건 제외`; }
     if (a.tool === 'get_records') { s.records = out; row.note = out.from + '~' + out.to + '년 자료가 있는 곳 ' + Object.keys(out.rows).length + '곳'; }
-    if (a.tool === 'summarize_lab') { s.sum[a.args.key] = out; row.note = out.found ? '근거 ' + out.evidence.length + '건' : '자료에서 관련 내용을 확인하지 못함'; }
+    if (a.tool === 'summarize_lab') row.note = out.all + '곳 가운데 ' + out.made + '곳 완료';
   }
   function fallback(s, a) {
     s.tried[a.tool] = 'fail';
     if (a.tool === 'get_records') s.notes.push('연도별 실적을 불러오지 못해, 사이트에 저장된 전체 연결 건수로 대신 비교했어요.');
     if (a.tool === 'check_notices') s.notes.push('모집 공고를 확인하지 못했어요. 모집 일정 화면에서 직접 확인해 주세요.');
-    if (a.tool === 'summarize_lab') { s.aiOff = true; s.notes.push('AI 요약을 만들지 못해 저장된 자료만 정리했어요.'); }
+    if (a.tool === 'summarize_lab') { s.notes.push('AI 요약을 만들지 못해 저장된 자료만 정리했어요.'); }
   }
 
   /* ---- 5. 화면 ---- */
-  let ctl = null, last = null, form = { topic: '', region: '', degree: '', notice: false, ai: true, smart: true };
+  let ctl = null, last = null, form = { topic: '', region: '', degree: '', notice: false, ai: true, smart: true, count: LIMIT.show };
   const css = `.lca-open{display:inline-flex;align-items:center;gap:7px;margin-top:18px;padding:10px 15px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--accent);font-weight:650}
 #agent{width:min(760px,calc(100% - 24px));max-height:90dvh;padding:0;overflow:auto}#agent .lca{padding:24px 26px 28px}#agent header{all:unset;display:flex;justify-content:space-between;align-items:start;gap:12px}#agent h2{margin:0;font-size:1.35rem}
 #agent p{margin:6px 0;line-height:1.6}.lca-form{display:grid;gap:12px;margin:18px 0}.lca-form label{display:grid;gap:5px;font-size:.9rem;font-weight:600}.lca-form input[type=text],.lca-form select{width:100%;padding:11px 12px;border:1px solid var(--hair,var(--line));border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-weight:400}
-.lca-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lca-form .lca-chk{display:flex;align-items:center;gap:8px;font-weight:500}#agent .lca-tip{margin:0;font-size:.85rem;color:var(--muted)}.lca-by{margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--accent);font-size:.78rem;font-weight:600}.lca-act{display:flex;flex-wrap:wrap;gap:8px}.lca-steps{list-style:none;margin:14px 0;padding:12px 16px;border-radius:12px;background:var(--quiet);font-size:.9rem}
+.lca-two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.lca-form .lca-chk{display:flex;align-items:center;gap:8px;font-weight:500}#agent .lca-tip{margin:0;font-size:.85rem;color:var(--muted)}.lca-by{margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--accent);font-size:.78rem;font-weight:600}.lca-act{display:flex;flex-wrap:wrap;gap:8px}.lca-steps{list-style:none;margin:14px 0;padding:12px 16px;border-radius:12px;background:var(--quiet);font-size:.9rem}
 .lca-steps li{display:grid;grid-template-columns:22px 1fr;padding:5px 0;line-height:1.5}.lca-steps b{font-weight:650}.lca-steps small,.lca-item small{color:var(--muted)}.lca-steps .fail{color:var(--warm)}.lca-msg{padding:12px 15px;border-radius:12px;background:var(--soft)}
 .lca-item{padding:16px 0;border-top:1px solid var(--line)}.lca-item h3{margin:0;font-size:1.08rem}.lca-item label{display:flex;gap:10px;align-items:start}.lca-item input{margin-top:5px}.lca-item dl{display:grid;grid-template-columns:86px 1fr;gap:4px 10px;margin:9px 0 9px 24px;font-size:.92rem;line-height:1.55}.lca-item dt,.lca-item dd{all:unset}.lca-item dt{color:var(--muted)}
 .lca-ev{margin:4px 0 0;padding-left:17px;font-size:.86rem;color:var(--muted)}.lca-item .btn{margin-left:24px}.lca-limits{margin:12px 0;padding-left:18px;font-size:.87rem;color:var(--muted);line-height:1.65}@media(max-width:620px){.lca-two{grid-template-columns:1fr}#agent .lca{padding:18px 16px 24px}#agent{width:100%}.lca-item dl{margin-left:0;grid-template-columns:74px 1fr}.lca-item .btn{margin-left:0}}`;
@@ -294,12 +312,12 @@
   }
   function drawForm(busy) {
     document.getElementById('lcaForm').innerHTML = `<form class="lca-form"><label>관심 연구 주제<input type="text" id="lcaTopic" maxlength="120" value="${esc(form.topic)}" placeholder="예: 부산에서 배터리 연구하는 석사 자리"></label>
-     <div class="lca-two"><label>지역<select id="lcaRegion">${opt('', '전국', form.region)}${REGIONS.map(r => opt(r, r, form.region)).join('')}</select></label><label>희망 과정<select id="lcaDegree">${Object.entries(DEGREE).map(([v, l]) => opt(v, l, form.degree)).join('')}</select></label></div>
-     <label class="lca-chk"><input type="checkbox" id="lcaSmart"${form.smart ? ' checked' : ''}>AI가 문장을 이해하고 다음 단계를 고르기</label><label class="lca-chk"><input type="checkbox" id="lcaNotice"${form.notice ? ' checked' : ''}>모집 공고가 있는 연구실을 먼저 보기</label><label class="lca-chk"><input type="checkbox" id="lcaAI"${form.ai ? ' checked' : ''}>최대 2곳은 AI로 연구 내용 요약</label><p class="lca-tip">AI를 쓰면 입력한 문장이 Google Gemini로 전달돼요. 이름이나 연락처는 적지 마세요.</p>
+     <div class="lca-two"><label>지역<select id="lcaRegion">${opt('', '전국', form.region)}${REGIONS.map(r => opt(r, r, form.region)).join('')}</select></label><label>희망 과정<select id="lcaDegree">${Object.entries(DEGREE).map(([v, l]) => opt(v, l, form.degree)).join('')}</select></label><label>보여 줄 연구실 수<select id="lcaCount">${Array.from({ length: LIMIT.max }, (_, i) => opt(String(i + 1), i + 1 + '곳', String(countOf(form)))).join('')}</select></label></div>
+     <label class="lca-chk"><input type="checkbox" id="lcaSmart"${form.smart ? ' checked' : ''}>AI가 문장을 이해하고 다음 단계를 고르기</label><label class="lca-chk"><input type="checkbox" id="lcaNotice"${form.notice ? ' checked' : ''}>모집 공고가 있는 연구실을 먼저 보기</label><label class="lca-chk"><input type="checkbox" id="lcaAI"${form.ai ? ' checked' : ''}>찾은 연구실 모두 AI로 연구 내용 요약</label><p class="lca-tip">연구실을 많이 고를수록 요약에 시간이 더 걸려요. AI를 쓰면 입력한 문장이 Google Gemini로 전달돼요. 이름이나 연락처는 적지 마세요.</p>
      <div class="lca-act"><button class="btn primary" type="submit"${busy ? ' disabled' : ''}>${busy ? '찾는 중' : '찾아 보기'}</button>${busy ? '<button class="btn" type="button" data-lca="stop">중지</button>' : ''}</div></form>`;
   }
-  const read = () => { const v = i => document.getElementById(i); form = { topic: v('lcaTopic').value, region: v('lcaRegion').value, degree: v('lcaDegree').value, notice: v('lcaNotice').checked, ai: v('lcaAI').checked, smart: v('lcaSmart').checked }; };
-  const steps = (log, thinking) => log.length || thinking ? `<ol class="lca-steps">${log.map(r => `<li class="${r.state}"><span>${r.no}</span><span><b>${NAME[r.tool]}</b>${r.by === 'ai' ? '<span class="lca-by">AI 판단</span>' : ''} ${esc(r.why)}<br><small>${r.state === 'run' ? '확인하는 중' : (r.state === 'fail' ? '실패: ' : '') + esc(r.note) + ' · ' + (r.ms / 1000).toFixed(1) + '초'}</small></span></li>`).join('')}${thinking ? `<li><span>${log.length + 1}</span><span><small>AI가 다음 단계를 고르는 중</small></span></li>` : ''}</ol>` : '';
+  const read = () => { const v = i => document.getElementById(i); form = { topic: v('lcaTopic').value, region: v('lcaRegion').value, degree: v('lcaDegree').value, notice: v('lcaNotice').checked, ai: v('lcaAI').checked, smart: v('lcaSmart').checked, count: +v('lcaCount').value }; };
+  const steps = (log, thinking) => log.length || thinking ? `<ol class="lca-steps">${log.map(r => `<li class="${r.state}"><span>${r.no}</span><span><b>${NAME[r.tool]}</b>${r.by === 'ai' ? '<span class="lca-by">AI 판단</span>' : ''} ${esc(r.why)}<br><small>${r.state === 'run' ? '확인하는 중' + (r.note ? ' · ' + esc(r.note) : '') : (r.state === 'fail' ? '실패: ' : '') + esc(r.note) + ' · ' + (r.ms / 1000).toFixed(1) + '초'}</small></span></li>`).join('')}${thinking ? `<li><span>${log.length + 1}</span><span><small>AI가 다음 단계를 고르는 중</small></span></li>` : ''}</ol>` : '';
   const dueText = n => n.due ? n.due.replaceAll('-', '.') + ' 마감' : '마감일 확인 필요';
   const recText = (x, r) => !x.linked ? '연결된 자료 없음(실적이 없다는 뜻은 아니에요)' : x.recent ? `${r.records.from}~${r.records.to}년 논문 ${num(x.recent.paper)}편, 특허 ${num(x.recent.patent)}건, 과제 ${num(x.recent.project)}건` : `연결된 자료 ${num(x.linked)}건(전체 기간)`;
   const LIMITS = ['사이트에 수록된 공개 자료만 봤어요. 자료에 없는 연구실이나 실적이 있을 수 있어요.', '순서는 주제가 맞는 정도와 자료 유무로 정했고, 연구실의 우열을 뜻하지 않아요.', '모집 여부와 재직 여부는 연구실에 직접 확인해 주세요.'];
@@ -308,7 +326,7 @@
       const p = profile(x.k), a = r.sum[x.k];
       return `<article class="lca-item"><label><input type="checkbox" value="${x.k}" aria-label="${esc(name(x.k))} 고르기"><span><h3>${esc(name(x.k))}</h3><small>${esc([p.school, p.department, p.lab ? p.person : ''].filter(Boolean).join(' · '))}${p.entryStatus ? ' · ' + esc(p.entryStatus) : ''}</small><span data-in="${x.k}">${inBox(x.k)}</span></span></label>
       <dl><dt>찾은 이유</dt><dd>${esc(x.why.join(', '))}</dd>${p.topic ? `<dt>연구 주제</dt><dd>${esc(p.topic.slice(0, 160))}</dd>` : ''}<dt>공개 자료</dt><dd>${esc(recText(x, r))}</dd>${r.checkedNotices ? `<dt>모집 공고</dt><dd>${x.notices.length ? x.notices.slice(0, 2).map(n => esc(n.title) + ' <small>' + esc([n.target, dueText(n)].filter(Boolean).join(' · ')) + '</small>').join('<br>') : '연결된 공고 없음'}</dd>` : ''}
-      ${a ? `<dt>AI 요약</dt><dd>${a.found ? esc(a.answer) + `<ul class="lca-ev">${a.evidence.map(e => `<li>${esc(e.label)}: ${esc(e.text)}</li>`).join('')}</ul>` : '공개 자료에서 관련 연구를 확인하지 못했어요.'}</dd>` : ''}</dl>
+      ${a || g.ai && !canRead(x.k) ? `<dt>AI 요약</dt><dd>${!a ? '연구 주제와 연결된 자료가 없어 요약하지 못했어요.' : a.failed ? '요약을 만들지 못했어요. 상세 보기에서 다시 질문할 수 있어요.' : a.found ? (x.linked ? '' : '<small>연결된 논문·특허·과제가 없어 연구 주제만 보고 요약했어요.</small><br>') + esc(a.answer) + `<ul class="lca-ev">${a.evidence.map(e => `<li>${esc(e.label)}: ${esc(e.text)}</li>`).join('')}</ul>` : '공개 자료에서 관련 연구를 확인하지 못했어요.'}</dd>` : ''}</dl>
       <button type="button" class="btn" data-lca="open" data-k="${x.k}">상세 보기</button></article>`;
     }).join('');
     document.getElementById('lcaOut').innerHTML = steps(r.log) + (r.message ? `<p class="lca-msg">${esc(r.message)}</p>` : '') + (r.status === 'need_approval' ? '<div class="lca-act"><button type="button" class="btn primary" data-lca="wide">전국에서 다시 찾기</button></div>' : '') + (r.status === 'ask' ? `<div class="lca-act">${r.options.map((o, i) => `<button type="button" class="btn" data-lca="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>` : '')
