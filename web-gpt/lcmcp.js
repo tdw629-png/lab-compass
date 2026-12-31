@@ -133,16 +133,33 @@
      original_cache에 조각으로 담게 한 뒤, 그 조각을 읽어 합칩니다. 크기·해시 검증은 사이트 코드가 그대로 합니다. */
   const wait = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); signal?.addEventListener('abort', () => { clearTimeout(t); rej(Error('중지')); }, { once: true }); });
   const b64bytes = s => { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+  /* 빠른 길(공개 사이트): 주소를 이미 아는 공개 원문은 서버 함수 original-open이 받는 즉시 흘려보냄. DB에 담았다 다시 읽지 않아 훨씬 빠름.
+     주소를 모르거나 막혀 있으면 null을 돌려주고, 부르는 쪽이 아래의 기존 방식으로 찾음 */
+  async function direct(params, signal) {
+    const c = window.LC_SUPABASE; if (!PUBLIC || !c?.url) return null;
+    const ctl = new AbortController(), stop = () => ctl.abort(); let timer = setTimeout(stop, 20000);
+    signal?.addEventListener('abort', stop, { once: true });
+    try {
+      const r = await fetch(c.url + '/functions/v1/original-open?' + new URLSearchParams(params), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) return null;
+      clearTimeout(timer); timer = setTimeout(stop, 60000);
+      const buf = await r.arrayBuffer(), size = +(r.headers.get('x-size') || 0), text = h => { try { return decodeURIComponent(r.headers.get(h) || ''); } catch { return ''; } };
+      if (buf.byteLength < 100 || (size && size !== buf.byteLength)) return null;
+      return { buf, url: text('x-file-url'), source: text('x-source') };
+    } catch { if (signal?.aborted) throw Error('중지'); return null; }
+    finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+  }
   async function original(id, signal) {
     if (!/^[0-9a-f]{16,64}$/.test(String(id))) throw Error('알 수 없는 파일');
-    const t0 = Date.now(); let gap = 2000;
+    const fast = await direct({ id }, signal); if (fast) return fast.buf;
+    const t0 = Date.now(); let gap = 700;
     for (;;) {
       if (signal?.aborted) throw Error('중지');
       const st = (await q('req_orig', { id }, `select public.request_original('${id}') as s`))?.[0]?.s;
       if (st === 'ready') break;
       if (st !== 'requested' && st !== 'busy') throw Error('원본을 받을 수 없어요');
       if (Date.now() - t0 > 180000) throw Error('원본을 받는 시간이 너무 길어요');
-      await wait(gap, signal); gap = Math.min(8000, Math.round(gap * 1.5)); // 확인 간격을 점점 늘려 DB 부담을 줄임
+      await wait(gap, signal); gap = Math.min(5000, Math.round(gap * 1.25)); // 확인 간격을 점점 늘려 DB 부담을 줄임
     }
     return readChunks(id, signal);
   }
@@ -154,7 +171,7 @@
       const b = (await q('orig_chunk', { id, k }, `select b64 from original_cache where id='${id}' and chunk_no=${k}`))?.[0]?.b64;
       if (typeof b !== 'string' || !b) throw Error('원본 조각을 읽지 못했어요');
       return b64bytes(b);
-    }), 3);
+    }), 5);
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0;
     for (const p of parts) { out.set(p, o); o += p.length; }
     return out.buffer;
@@ -240,7 +257,9 @@
   async function resolveRaw(kind, ident, signal) {
     const qq = String(ident || '').trim().replace(/'/g, "''");
     if (!qq) throw Error('번호가 없어요');
-    const t0 = Date.now(); let id = '', gap = 1200;
+    resolveRaw.info = null;
+    const fast = await direct({ kind, q: String(ident).trim() }, signal); if (fast) { resolveRaw.info = fast; return fast.buf; }
+    const t0 = Date.now(); let id = '', gap = 700;
     for (;;) {
       if (signal?.aborted) throw Error('중지');
       const st = String((await q('resolve', { kind, q: String(ident || '').trim() }, `select public.request_resolve('${kind}', '${qq}') as s`))?.[0]?.s || '');
@@ -248,7 +267,7 @@
       if (s === 'ready' && /^r[0-9a-f]{25}$/.test(id)) break;
       if (s !== 'requested' && s !== 'busy') throw Error(s === 'notfound' ? '공개(오픈액세스) 원문이 없는 자료예요' : '원문을 받을 수 없어요');
       if (Date.now() - t0 > 180000) throw Error('원문을 받는 시간이 너무 길어요');
-      await wait(gap, signal); gap = Math.min(8000, Math.round(gap * 1.5)); // busy면 순서를 기다림
+      await wait(gap, signal); gap = Math.min(5000, Math.round(gap * 1.25)); // busy면 순서를 기다림
     }
     resolveRaw.last = id;
     return readChunks(id, signal);
@@ -258,8 +277,8 @@
     const ident = /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : /^\d{1,9}$/.test(pmid) ? 'pmid:' + pmid : /^\d{1,3}-\d{1,7}$/.test(String(p?.k || '')) ? 'key:' + p.k : '';
     if (!ident) return null;
     const buf = await resolveRaw('paper', ident, signal);
-    let info = {};
-    try { info = (await q('orig_info', { id: resolveRaw.last }, `select url, source from original_files where id='${resolveRaw.last}'`))?.[0] || {}; } catch {}
+    let info = resolveRaw.info || {};
+    if (!resolveRaw.info) try { info = (await q('orig_info', { id: resolveRaw.last }, `select url, source from original_files where id='${resolveRaw.last}'`))?.[0] || {}; } catch {}
     return { blob: new Blob([buf], { type: 'application/pdf' }), type: 'PDF', title: p.title, url: /^https:\/\//.test(info.url || '') ? info.url : '', source: info.source || '공개 원문', credit: p.author || '', license: '' };
   }
   window.LCRESOLVE = { raw: resolveRaw, paper: resolvePaper };

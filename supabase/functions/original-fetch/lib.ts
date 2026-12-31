@@ -1,4 +1,4 @@
-// 공개 원문 찾기 공용 코드. original-fetch와 collect-pmc가 같은 내용을 씀(두 폴더의 lib.ts는 항상 같아야 함)
+// 공개 원문 찾기 공용 코드. original-fetch/lib.ts, collect-pmc/lib.ts, original-open/pmc.ts는 첫 줄을 빼고 항상 같아야 함
 export const UA = { "User-Agent": "Mozilla/5.0 (compatible; LabCompass/1.0; +https://labcompass-kr.github.io)", "Accept": "application/json, text/html, application/pdf;q=0.9" };
 export class Busy extends Error {}
 export const norm = (t: unknown) => String(t ?? "").replace(/<[^>]*>/g, "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");

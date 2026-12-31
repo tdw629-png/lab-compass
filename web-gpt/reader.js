@@ -4987,7 +4987,7 @@ const OriginalFiles=(()=>{
   const it={...files[h],...BOOK.original.display[currentKey]},root=$('origDisplay');if(!it||!root)return;
   leave();const ticket=gen;controller=new AbortController();
   const ext=it.ext||'pdf',name=esc(it.t.replace(/[\\/:*?"<>|]/g,'_').slice(0,96)+'.'+ext);
-  root.innerHTML='<p role="status">'+(window.LCORIG?'원본 파일을 받아오고 있어요. 처음 여는 파일은 10~40초 걸려요.':'원본 파일을 확인 중입니다.')+'</p>';
+  root.innerHTML='<p role="status">'+(window.LCORIG?'원본 파일을 받아오고 있어요. 보통 몇 초면 열리고, 새로 찾아야 하면 더 걸릴 수 있어요.':'원본 파일을 확인 중입니다.')+'</p>';
   try{
    const blob=await fetchFile(h,controller.signal);
    if(ticket!==gen)return;
@@ -5249,7 +5249,7 @@ async function acquire(s,p,d){
   }catch(ex){if(signal.aborted)throw ex}
   if(!article)article=await OriginalFiles.paper(p,signal,report);
   if(window.LCIDS)await LCIDS(p); // DOI가 없던 교수 논문은 확인된 DOI를 먼저 붙임
-  if(!article&&window.LCRESOLVE&&(p.doi||p.pmid||/^1[23]-/.test(p.k)||window.LCOA?.flagKey?.(p.k)==='1')){report('공개 원문을 찾아 받아오고 있어요. 처음 여는 논문은 10~40초 걸려요.');article=await LCRESOLVE.paper(p,signal).catch(e=>{if(signal.aborted)throw e;return null});if(!article&&window.LCIDS)await LCIDS(p)}
+  if(!article&&window.LCRESOLVE&&(p.doi||p.pmid||/^1[23]-/.test(p.k)||window.LCOA?.flagKey?.(p.k)==='1')){report('공개 원문을 찾아 받아오고 있어요. 보통 몇 초면 열리고, 새로 찾아야 하면 더 걸릴 수 있어요.');article=await LCRESOLVE.paper(p,signal).catch(e=>{if(signal.aborted)throw e;return null});if(!article&&window.LCIDS)await LCIDS(p)}
   if(!article)article=await verifiedPaper(p,signal,report);
   if(!article)article=await fetchStudyArticle(p,signal,report);
   if(signal.aborted)return;
@@ -5718,7 +5718,7 @@ const Patents=(()=>{
   try{
    let b=null;
    if(OriginalFiles.refs[id])try{b=await OriginalFiles.fetchFile(OriginalFiles.refs[id],controller.signal)}catch{if(current!==seq)return}
-   if(!b&&window.LCRESOLVE)try{status('공보 원문을 찾아 받아오고 있어요. 처음 여는 공보는 10~40초 걸려요.');b=new Blob([await LCRESOLVE.raw('patent',id,controller.signal)],{type:'application/pdf'})}catch{if(current!==seq)return}
+   if(!b&&window.LCRESOLVE)try{status('공보 원문을 찾아 받아오고 있어요. 보통 몇 초면 열리고, 새로 찾아야 하면 더 걸릴 수 있어요.');b=new Blob([await LCRESOLVE.raw('patent',id,controller.signal)],{type:'application/pdf'})}catch{if(current!==seq)return}
    if(!b){
    if(!site)throw Error();
    const res=await fetch('/api/patent/'+id+'.pdf',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(28000)])});
