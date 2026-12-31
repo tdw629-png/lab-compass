@@ -38,7 +38,7 @@
 ## 배포 상태와 남은 순서
 
 1. 완료(2026-12-31): DB 마이그레이션 2개, 청크 65개 임베딩, `rag-search`와 `rag-assistant` 배포
-2. 남음: `web-gpt/index.html`, `web-gpt/assistant.js`를 `labcompass-kr.github.io` 저장소에 복사하고, `deploy.sh`의 파일 목록에서 `'agent.js'` 뒤에 `'assistant.js'`를 더한 다음 `./deploy.sh "AI 도우미 추가"`
+2. 완료(2026-12-31): 공개 사이트 https://labcompass-kr.github.io 에 `assistant.js` 반영(커밋 `1c66dd1`). `deploy.sh`의 파일 목록에도 추가
 
 서버 함수를 다시 배포할 때는 `supabase functions deploy rag-search`와 `supabase functions deploy rag-assistant`를 실행합니다. JWT 확인은 켜 둡니다.
 
