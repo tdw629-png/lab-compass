@@ -2,10 +2,10 @@
 // - PDF를 실제로 받을 수 있는 주소만 "사이트에서 열기"(1), 막혀 있지만 출판사가 무료로 공개한 논문은 "출판사에서 보기"(2)
 // - 원문 파일은 저장하지 않음. 이용자가 열 때 original-fetch가 받음. 출판사 차단은 우회하지 않음
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { classify, type Host, hostOf, trust } from "./lib.ts";
+import { classify, type Host, hostOf, pair, trust } from "./lib.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const S2 = "https://api.semanticscholar.org/graph/v1/paper/batch?fields=isOpenAccess,openAccessPdf";
+const S2 = "https://api.semanticscholar.org/graph/v1/paper/batch?fields=externalIds,isOpenAccess,openAccessPdf";
 const UA = { "User-Agent": "Mozilla/5.0 (compatible; LabCompass/1.0; +open-access viewer)", "Accept": "application/json, text/html, application/pdf;q=0.9" };
 const BATCH = 500, TIME_BUDGET = 85_000, PROBE_PER_BATCH = 24, GAP = 3000;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -14,7 +14,7 @@ type Row = { t: number; i: number; doi: string | null; again: boolean };
 class Busy extends Error {}
 let calls = 0;
 /** 키 없이 쓰는 공용 한도라 429가 자주 온다. 천천히 몇 번 더 시도하고, 안 되면 다음 실행에 맡긴다. */
-async function lookup(dois: string[], left: () => number): Promise<any[]> {
+async function lookup(dois: string[], left: () => number): Promise<Map<string, any>> {
   for (let a = 0;; a++) {
     calls++;
     let why = "";
@@ -22,8 +22,8 @@ async function lookup(dois: string[], left: () => number): Promise<any[]> {
       const r = await fetch(S2, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: dois.map((d) => "DOI:" + d) }), signal: AbortSignal.timeout(30_000) });
       if (r.ok) {
         const j = await r.json();
-        if (!Array.isArray(j) || j.length !== dois.length) throw new Error("응답 건수가 요청과 다름");
-        return j;
+        if (!Array.isArray(j)) throw new Error("응답 형식이 예상과 다름");
+        return pair(dois, j);
       }
       await r.body?.cancel();
       if (r.status !== 429 && r.status < 500) throw new Error(`Semantic Scholar 오류 HTTP ${r.status}`);
@@ -70,8 +70,12 @@ Deno.serve(async (req) => {
       const rows = data as Row[], again = !!rows[0]?.again;
       if (!rows.length) { if (!sum.requested) { status = "no_data"; error = "확인할 논문이 없음"; } break; }
       const dois = [...new Set(rows.flatMap((r) => (r.doi ? [r.doi] : [])))];
-      const got = dois.length ? await lookup(dois, left) : [];
-      const res = new Map(dois.map((d, k) => [d, classify(got[k])]));
+      const got = dois.length ? await lookup(dois, left) : new Map<string, any>();
+      const res = new Map(dois.map((d) => {
+        const c = classify(got.get(d));
+        if (got.get(d) === undefined && !again) c.f = "4"; // 응답에서 빠진 논문은 "없음"으로 단정하지 않고 나중에 한 번 더 확인
+        return [d, c] as const;
+      }));
 
       // 처음 보는 주소는 조금씩 실제로 받아 보고 판단한다.
       const tally = new Map<string, Host>(), jobs: { d: string; h: string; u: string }[] = [], picked = new Map<string, number>();

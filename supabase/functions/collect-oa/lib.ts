@@ -38,3 +38,22 @@ export function classify(p: any): Class {
   const u = free ? safeUrl(p.openAccessPdf?.url) : null;
   return u ? { f: "?", alt, u, s, l } : { f: alt, alt };
 }
+
+/** 물어본 DOI와 응답을 짝짓는다. Semantic Scholar는 일부 논문을 null로도 알리지 않고 응답에서 빼는 경우가 있어, 개수가 다르면 순서 대신 DOI로 맞춘다.
+ *  짝을 확인하지 못한 DOI는 undefined로 둔다(null은 "자료 없음"). 응답이 크게 모자라거나 남으면 믿지 않고 오류로 본다. */
+export function pair(dois: string[], got: any[]): Map<string, any> {
+  if (got.length > dois.length || got.length < dois.length * .9) throw new Error(`응답 건수가 요청과 크게 다름 (${got.length}/${dois.length})`);
+  if (got.length === dois.length) return new Map(dois.map((d, k) => [d, got[k]]));
+  const at = new Map<string, number>();
+  got.forEach((p, k) => { const d = p?.externalIds?.DOI; if (typeof d === "string") at.set(d.toLowerCase(), k); });
+  const out = new Map<string, any>();
+  for (let i = 0, j = 0; i < dois.length;) {
+    // 다음에 DOI가 맞는 자리까지를 한 구간으로 보고, 구간의 개수가 같을 때만 순서로 맞춘다.
+    let e = i; while (e < dois.length && !((at.get(dois[e]) ?? -1) >= j)) e++;
+    const f = e < dois.length ? at.get(dois[e])! : got.length, same = e - i === f - j;
+    for (let n = i; n < e; n++) out.set(dois[n], same ? got[j + n - i] : undefined);
+    if (e < dois.length) out.set(dois[e], got[f]);
+    i = e + 1; j = f + 1;
+  }
+  return out;
+}
