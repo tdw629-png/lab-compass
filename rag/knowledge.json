@@ -1,0 +1,2182 @@
+{
+  "schema_version": "1.0",
+  "name": "랩나침반 지식베이스",
+  "language": "ko",
+  "source_snapshot": {
+    "repository": "tdw629-png/lab-compass",
+    "commit": "4cdc610",
+    "verified_on": "2026-12-31"
+  },
+  "access_levels": {
+    "public": "누구나",
+    "admin": "관리자만"
+  },
+  "rules": {
+    "needs_confirmation": "추측하지 않고 확인되지 않았다고 답함",
+    "access": "검색 전에 이용자 권한으로 거름. 일반 이용자는 public만",
+    "citation": "답변에 doc_title과 section을 표시"
+  },
+  "counts": {
+    "documents": 6,
+    "chunks": 65
+  },
+  "documents": [
+    {
+      "id": "LC-ERR-001",
+      "title": "이용자 오류 대응 안내서",
+      "type": "troubleshooting",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "public",
+      "file": "rag/documents/LC-ERR-001.md",
+      "sources": [
+        "web-gpt/reader.js",
+        "supabase/functions/ai-read/index.ts",
+        "web-gpt/lcmcp.js",
+        "web-gpt/agent.js",
+        "web-gpt/fieldtrend.js",
+        "web-gpt/papercheck.js"
+      ],
+      "chunk_count": 13
+    },
+    {
+      "id": "LC-FAQ-001",
+      "title": "자주 묻는 질문",
+      "type": "faq",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "public",
+      "file": "rag/documents/LC-FAQ-001.md",
+      "sources": [
+        "docs/prd.md",
+        "web-gpt/reader.js",
+        "web-gpt/agent.js",
+        "supabase/functions/ai-read/index.ts",
+        "web-gpt/openaccess.js",
+        "web-gpt/lcmcp.js",
+        "docs/api-spec.md",
+        "docs/auto-collect.md",
+        "supabase/migrations/20261222115500_ai_allow_ip_limit_100.sql"
+      ],
+      "chunk_count": 14
+    },
+    {
+      "id": "LC-FEAT-001",
+      "title": "주요 기능 설명서",
+      "type": "feature",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "public",
+      "file": "rag/documents/LC-FEAT-001.md",
+      "sources": [
+        "web-gpt/reader.js",
+        "web-gpt/lcmcp.js",
+        "supabase/functions/ai-read/index.ts",
+        "docs/api-test.md",
+        "web-gpt/agent.js",
+        "supabase/functions/original-fetch/index.ts",
+        "supabase/migrations/20261230081500_original_cache_25mb.sql",
+        "docs/auto-collect.md",
+        "web-gpt/papercheck.js",
+        "web-gpt/citations.js",
+        "web-gpt/fieldtrend.js",
+        "web-gpt/README.md",
+        "docs/logging.md",
+        "docs/TECH_DESIGN.md"
+      ],
+      "chunk_count": 12
+    },
+    {
+      "id": "LC-GAP-001",
+      "title": "확인 필요 목록",
+      "type": "needs_confirmation",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "public",
+      "file": "rag/documents/LC-GAP-001.md",
+      "sources": [
+        "web-gpt/reader.js",
+        "README.md",
+        "docs/prd.md"
+      ],
+      "chunk_count": 9
+    },
+    {
+      "id": "LC-GUIDE-001",
+      "title": "랩나침반 사용설명서",
+      "type": "guide",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "public",
+      "file": "rag/documents/LC-GUIDE-001.md",
+      "sources": [
+        "docs/prd.md",
+        "README.md",
+        "web-gpt/reader.js",
+        "web-gpt/agent.js"
+      ],
+      "chunk_count": 11
+    },
+    {
+      "id": "LC-OPS-001",
+      "title": "운영자 오류 대응 안내서",
+      "type": "operations",
+      "version": "1.0.0",
+      "updated": "2026-12-31",
+      "access": "admin",
+      "file": "rag/documents/LC-OPS-001.md",
+      "sources": [
+        "docs/monitoring.md",
+        "web-gpt/monitor-rules.js",
+        "docs/auto-collect.md",
+        "web-gpt/admin.html",
+        "docs/api-spec.md",
+        "supabase/functions/ai-read/index.ts",
+        "supabase/functions/lab-agent/index.ts",
+        "web-gpt/agent.js",
+        "supabase/migrations/20261230014000_agent_plan_limit.sql",
+        "web-gpt/README.md",
+        "docs/logging.md"
+      ],
+      "chunk_count": 6
+    }
+  ],
+  "chunks": [
+    {
+      "id": "LC-ERR-001#001",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요\"",
+      "part": "1/1",
+      "text": "원인: 데이터베이스 응답이 늦거나 연결에 실패해 사이트에 들어 있는 자료로 대신 보여 주는 상태입니다.\n\n해결: 잠시 뒤 새로고침하세요. 검색은 계속할 수 있지만 최근에 추가된 연구실이나 공고가 빠질 수 있습니다. 모집 공고는 2026년 12월 17일 기준 자료이므로 반드시 원문에서 확인하세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요\"\n원인: 데이터베이스 응답이 늦거나 연결에 실패해 사이트에 들어 있는 자료로 대신 보여 주는 상태입니다.\n\n해결: 잠시 뒤 새로고침하세요. 검색은 계속할 수 있지만 최근에 추가된 연구실이나 공고가 빠질 수 있습니다. 모집 공고는 2026년 12월 17일 기준 자료이므로 반드시 원문에서 확인하세요.",
+      "keywords": [
+        "DB 연결 실패",
+        "내장 자료",
+        "최신 공고를 불러오지 못했어요"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "지금은 DB에 연결할 수 없어 내장 자료로 보여 드려요."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "최신 공고를 불러오지 못했어요"
+        }
+      ],
+      "char_count": 165,
+      "content_hash": "c81c550058972b80"
+    },
+    {
+      "id": "LC-ERR-001#002",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"일부 자료를 열지 못했습니다\" 또는 \"자료를 불러오지 못했습니다\"",
+      "part": "1/1",
+      "text": "원인: 자료 파일을 받지 못했거나 인터넷 연결이 불안정한 상태입니다.\n\n해결:\n1. 인터넷 연결을 확인합니다.\n2. 화면의 '다시 시도'를 누릅니다.\n3. 계속되면 페이지를 새로고침합니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"일부 자료를 열지 못했습니다\" 또는 \"자료를 불러오지 못했습니다\"\n원인: 자료 파일을 받지 못했거나 인터넷 연결이 불안정한 상태입니다.\n\n해결:\n1. 인터넷 연결을 확인합니다.\n2. 화면의 '다시 시도'를 누릅니다.\n3. 계속되면 페이지를 새로고침합니다.",
+      "keywords": [
+        "자료 오류",
+        "로딩 실패",
+        "다시 시도"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "일부 자료를 열지 못했습니다."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "번 자료를 불러오지 못했습니다. 연결 상태를 확인해 주세요."
+        }
+      ],
+      "char_count": 105,
+      "content_hash": "ee52bebefc3f8bc2"
+    },
+    {
+      "id": "LC-ERR-001#003",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"인터넷 연결이 끊겼어요\"",
+      "part": "1/1",
+      "text": "이미 받은 자료만 볼 수 있는 상태입니다. 연결이 돌아오면 \"인터넷에 다시 연결됐어요\"라고 알려 줍니다. 그 뒤에 실패한 작업을 다시 실행하세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"인터넷 연결이 끊겼어요\"\n이미 받은 자료만 볼 수 있는 상태입니다. 연결이 돌아오면 \"인터넷에 다시 연결됐어요\"라고 알려 줍니다. 그 뒤에 실패한 작업을 다시 실행하세요.",
+      "keywords": [
+        "오프라인",
+        "인터넷 끊김",
+        "연결"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "인터넷 연결이 끊겼어요. 이미 받은 자료만 볼 수 있어요."
+        }
+      ],
+      "char_count": 81,
+      "content_hash": "63472c172d421598"
+    },
+    {
+      "id": "LC-ERR-001#004",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "검색 결과가 없거나 원하는 연구실이 안 나와요",
+      "part": "1/1",
+      "text": "1. 검색어를 짧은 단어로 줄입니다.\n2. 지역, 대학, 연구실 정보 필터를 풀거나 '초기화'를 누릅니다.\n3. 검색 범위가 '연구실·교수'인지 확인하고, '통합 검색'으로도 찾아봅니다.\n4. 같은 뜻의 다른 단어로 찾아봅니다. 예: 이차전지, 배터리\n\n자료에 없는 연구실일 수도 있습니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > 검색 결과가 없거나 원하는 연구실이 안 나와요\n1. 검색어를 짧은 단어로 줄입니다.\n2. 지역, 대학, 연구실 정보 필터를 풀거나 '초기화'를 누릅니다.\n3. 검색 범위가 '연구실·교수'인지 확인하고, '통합 검색'으로도 찾아봅니다.\n4. 같은 뜻의 다른 단어로 찾아봅니다. 예: 이차전지, 배터리\n\n자료에 없는 연구실일 수도 있습니다.",
+      "keywords": [
+        "검색 결과 없음",
+        "일치하는 자료가 없어요",
+        "안 나옴"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "일치하는 자료가 없어요."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "학교명이나 검색어를 줄이거나 필터를 바꿔 보세요."
+        }
+      ],
+      "char_count": 162,
+      "content_hash": "2fd2e536e1570b36"
+    },
+    {
+      "id": "LC-ERR-001#005",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"AI 요청이 너무 많아요\" 또는 \"오늘 AI 사용량이 다 찼어요\"",
+      "part": "1/1",
+      "text": "원인: AI 이용 한도를 넘었습니다. \"너무 많아요\"는 같은 IP의 1시간 한도, \"다 찼어요\"는 전체 이용자의 하루 한도입니다.\n\n해결: 1시간 한도는 1시간 뒤, 하루 한도는 다음 날 다시 시도하세요. 그동안 '근거 찾기'를 쓰면 AI 없이 관련 문장을 찾을 수 있습니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"AI 요청이 너무 많아요\" 또는 \"오늘 AI 사용량이 다 찼어요\"\n원인: AI 이용 한도를 넘었습니다. \"너무 많아요\"는 같은 IP의 1시간 한도, \"다 찼어요\"는 전체 이용자의 하루 한도입니다.\n\n해결: 1시간 한도는 1시간 뒤, 하루 한도는 다음 날 다시 시도하세요. 그동안 '근거 찾기'를 쓰면 AI 없이 관련 문장을 찾을 수 있습니다.",
+      "keywords": [
+        "429",
+        "한도 초과",
+        "AI 사용량",
+        "요청이 너무 많아요"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "AI 요청이 너무 많아요. 1시간 뒤 다시 시도해 주세요"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "오늘 AI 사용량이 다 찼어요"
+        }
+      ],
+      "char_count": 154,
+      "content_hash": "ad520753686b6797"
+    },
+    {
+      "id": "LC-ERR-001#006",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"AI 답변을 지금 만들 수 없어요\" 또는 AI 응답이 늦어요",
+      "part": "1/1",
+      "text": "원인: AI 서버가 붐비거나 응답이 늦은 상태입니다. 서버가 자동으로 여러 번 다시 시도한 뒤에도 실패하면 이 안내가 나옵니다.\n\n해결: 잠시 뒤 '다시 시도'를 누르세요. 질문은 지워지지 않습니다. 급하면 '근거 찾기'로 관련 문장을 확인하세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"AI 답변을 지금 만들 수 없어요\" 또는 AI 응답이 늦어요\n원인: AI 서버가 붐비거나 응답이 늦은 상태입니다. 서버가 자동으로 여러 번 다시 시도한 뒤에도 실패하면 이 안내가 나옵니다.\n\n해결: 잠시 뒤 '다시 시도'를 누르세요. 질문은 지워지지 않습니다. 급하면 '근거 찾기'로 관련 문장을 확인하세요.",
+      "keywords": [
+        "502",
+        "AI 오류",
+        "응답 지연",
+        "답변 실패"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "AI 답변을 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요"
+        },
+        {
+          "file": "web-gpt/lcmcp.js",
+          "evidence": "AI 응답이 늦어지고 있어요"
+        }
+      ],
+      "char_count": 138,
+      "content_hash": "1a8ab0630e4987ea"
+    },
+    {
+      "id": "LC-ERR-001#007",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"이 논문은 공개 초록이 없어 AI가 읽을 수 없어요\"",
+      "part": "1/1",
+      "text": "1. 논문 화면에서 '초록·인용 수 다시 조회'를 누릅니다.\n2. 그래도 없으면 '초록 직접 입력'에 초록을 붙여 넣습니다.\n3. PDF가 있으면 논문 노트에 추가해 '근거 찾기'로 관련 문장을 찾습니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"이 논문은 공개 초록이 없어 AI가 읽을 수 없어요\"\n1. 논문 화면에서 '초록·인용 수 다시 조회'를 누릅니다.\n2. 그래도 없으면 '초록 직접 입력'에 초록을 붙여 넣습니다.\n3. PDF가 있으면 논문 노트에 추가해 '근거 찾기'로 관련 문장을 찾습니다.",
+      "keywords": [
+        "초록 없음",
+        "422",
+        "AI가 읽을 수 없어요"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/lcmcp.js",
+          "evidence": "이 논문은 공개 초록이 없어 AI가 읽을 수 없어요"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "초록·인용 수 다시 조회"
+        }
+      ],
+      "char_count": 114,
+      "content_hash": "03d4d5e430e47b7d"
+    },
+    {
+      "id": "LC-ERR-001#008",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "원문이 열리지 않아요",
+      "part": "1/1",
+      "text": "- 공개 원문을 찾지 못했다는 안내: 유료이거나 공개 원문이 확인되지 않은 논문입니다. 화면의 출판사, PubMed, RISS, Google 학술검색 링크를 이용하거나 가지고 있는 PDF를 불러오세요.\n- PDF 화면을 열지 못했다는 안내: '원본 PDF 저장'으로 받아 기기에서 여세요.\n- 철회 표시가 있는 논문: 원문을 자동으로 열지 않습니다.\n- 처음 여는 원문: 10~40초 걸릴 수 있으니 기다려 주세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > 원문이 열리지 않아요\n- 공개 원문을 찾지 못했다는 안내: 유료이거나 공개 원문이 확인되지 않은 논문입니다. 화면의 출판사, PubMed, RISS, Google 학술검색 링크를 이용하거나 가지고 있는 PDF를 불러오세요.\n- PDF 화면을 열지 못했다는 안내: '원본 PDF 저장'으로 받아 기기에서 여세요.\n- 철회 표시가 있는 논문: 원문을 자동으로 열지 않습니다.\n- 처음 여는 원문: 10~40초 걸릴 수 있으니 기다려 주세요.",
+      "keywords": [
+        "원문 안 열림",
+        "공개 원문 없음",
+        "PDF 오류"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "무료로 공개된 원문을 찾지 못했어요"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "이 브라우저에서 PDF 화면을 열지 못했습니다. 원본 PDF 저장은 가능합니다."
+        }
+      ],
+      "char_count": 232,
+      "content_hash": "910419fd8258568d"
+    },
+    {
+      "id": "LC-ERR-001#009",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "PDF나 TXT 파일이 추가되지 않아요",
+      "part": "1/1",
+      "text": "- 용량 초과: PDF 25MB, TXT·Markdown 5MB까지입니다. 파일을 나누세요.\n- 300쪽 또는 120만 자 초과: 필요한 부분만 나눠 추가하세요.\n- 잠긴 PDF: 암호가 없는 사본을 사용하세요.\n- 읽을 수 있는 글자가 없음: 스캔본은 문자 인식(OCR) 후 추가하세요.\n- 글자 깨짐: TXT를 UTF-8로 다시 저장하세요.\n- 최대 5개: 기존 자료를 빼고 추가하세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > PDF나 TXT 파일이 추가되지 않아요\n- 용량 초과: PDF 25MB, TXT·Markdown 5MB까지입니다. 파일을 나누세요.\n- 300쪽 또는 120만 자 초과: 필요한 부분만 나눠 추가하세요.\n- 잠긴 PDF: 암호가 없는 사본을 사용하세요.\n- 읽을 수 있는 글자가 없음: 스캔본은 문자 인식(OCR) 후 추가하세요.\n- 글자 깨짐: TXT를 UTF-8로 다시 저장하세요.\n- 최대 5개: 기존 자료를 빼고 추가하세요.",
+      "keywords": [
+        "업로드 실패",
+        "파일 추가 오류",
+        "25MB",
+        "잠긴 PDF",
+        "스캔본",
+        "OCR"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "잠긴 PDF입니다. 암호가 없는 사본을 추가해 주세요."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "스캔본은 문자 인식(OCR) 후 추가해 주세요."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "최대 5개입니다. 기존 자료를 빼고 추가해 주세요."
+        }
+      ],
+      "char_count": 218,
+      "content_hash": "7dcb68e07d1d1ffb"
+    },
+    {
+      "id": "LC-ERR-001#010",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "저장이 안 되거나 저장한 내용이 사라졌어요",
+      "part": "1/1",
+      "text": "원인: 브라우저가 저장을 막았거나 저장 공간이 부족하거나, 브라우저 데이터를 지운 경우입니다. 저장 내용은 서버에 없습니다.\n\n해결:\n1. 브라우저의 사이트 데이터 저장 설정과 저장 공간을 확인합니다.\n2. 백업 파일이 있으면 내 연구실함의 '백업 불러오기'로 되돌립니다.\n\n백업 파일이 없으면 사이트에서 복구할 방법은 확인되지 않았습니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > 저장이 안 되거나 저장한 내용이 사라졌어요\n원인: 브라우저가 저장을 막았거나 저장 공간이 부족하거나, 브라우저 데이터를 지운 경우입니다. 저장 내용은 서버에 없습니다.\n\n해결:\n1. 브라우저의 사이트 데이터 저장 설정과 저장 공간을 확인합니다.\n2. 백업 파일이 있으면 내 연구실함의 '백업 불러오기'로 되돌립니다.\n\n백업 파일이 없으면 사이트에서 복구할 방법은 확인되지 않았습니다.",
+      "keywords": [
+        "저장 안 됨",
+        "사라짐",
+        "저장 공간",
+        "시크릿 모드",
+        "복구"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "브라우저 설정으로 인해 이 창에서만 변경 사항이 유지됩니다."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "브라우저 저장 공간을 쓸 수 없어"
+        }
+      ],
+      "char_count": 190,
+      "content_hash": "685a2cb9f7138e2d"
+    },
+    {
+      "id": "LC-ERR-001#011",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "\"랩나침반 백업 파일이 아니에요\"",
+      "part": "1/1",
+      "text": "다른 파일을 골랐거나 파일 내용이 바뀐 경우입니다. 내 연구실함의 '백업 파일 저장'으로 만든 JSON 파일을 고치지 말고 그대로 선택하세요. 문제가 계속되면 원래 기기에서 백업 파일을 다시 만드세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > \"랩나침반 백업 파일이 아니에요\"\n다른 파일을 골랐거나 파일 내용이 바뀐 경우입니다. 내 연구실함의 '백업 파일 저장'으로 만든 JSON 파일을 고치지 말고 그대로 선택하세요. 문제가 계속되면 원래 기기에서 백업 파일을 다시 만드세요.",
+      "keywords": [
+        "백업 오류",
+        "불러오기 실패",
+        "JSON"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "랩나침반 백업 파일이 아니에요."
+        }
+      ],
+      "char_count": 112,
+      "content_hash": "154c56a62fc12f4a"
+    },
+    {
+      "id": "LC-ERR-001#012",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "Agent가 연구실을 찾지 못하거나 중간에 끝나요",
+      "part": "1/1",
+      "text": "- 찾지 못함: 더 넓은 단어로 다시 찾거나 '전국에서 다시 찾기'를 누르세요.\n- 주제를 다시 물음: 연구 주제를 한 단어 이상 적어 주세요.\n- \"정해진 규칙으로 이어서 실행했어요\": AI를 쓸 수 없어 규칙으로 찾은 결과입니다. 결과는 사용할 수 있습니다.\n- 시간이나 호출 한도에 닿음: 그때까지 찾은 결과만 보여 줍니다. 조건을 줄여 다시 실행하세요.",
+      "embedding_text": "이용자 오류 대응 안내서 > Agent가 연구실을 찾지 못하거나 중간에 끝나요\n- 찾지 못함: 더 넓은 단어로 다시 찾거나 '전국에서 다시 찾기'를 누르세요.\n- 주제를 다시 물음: 연구 주제를 한 단어 이상 적어 주세요.\n- \"정해진 규칙으로 이어서 실행했어요\": AI를 쓸 수 없어 규칙으로 찾은 결과입니다. 결과는 사용할 수 있습니다.\n- 시간이나 호출 한도에 닿음: 그때까지 찾은 결과만 보여 줍니다. 조건을 줄여 다시 실행하세요.",
+      "keywords": [
+        "Agent 오류",
+        "못 찾음",
+        "60초",
+        "정해진 규칙",
+        "중단"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "조건에 맞는 연구실을 자료에서 찾지 못했어요"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "지금 AI 이용이 많아"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "전국에서 다시 찾기"
+        }
+      ],
+      "char_count": 201,
+      "content_hash": "800c299cc4e4076e"
+    },
+    {
+      "id": "LC-ERR-001#013",
+      "doc_id": "LC-ERR-001",
+      "doc_title": "이용자 오류 대응 안내서",
+      "section": "연구 주제 동향이나 논문 상태가 안 나와요",
+      "part": "1/1",
+      "text": "이 칸은 외부 서비스(OpenAlex, Crossref)에서 자료를 받습니다. 연결 실패 안내가 나오면 인터넷 연결을 확인하고 다시 불러오세요. OpenAlex 무료 조회 한도에 걸렸다면 잠시 뒤에, 계속 안 되면 다음 날 다시 여세요. 다른 기능은 그대로 사용할 수 있습니다.",
+      "embedding_text": "이용자 오류 대응 안내서 > 연구 주제 동향이나 논문 상태가 안 나와요\n이 칸은 외부 서비스(OpenAlex, Crossref)에서 자료를 받습니다. 연결 실패 안내가 나오면 인터넷 연결을 확인하고 다시 불러오세요. OpenAlex 무료 조회 한도에 걸렸다면 잠시 뒤에, 계속 안 되면 다음 날 다시 여세요. 다른 기능은 그대로 사용할 수 있습니다.",
+      "keywords": [
+        "OpenAlex 오류",
+        "Crossref 오류",
+        "동향 안 나옴"
+      ],
+      "type": "troubleshooting",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/fieldtrend.js",
+          "evidence": "OpenAlex의 무료 조회 한도에 걸렸어요"
+        },
+        {
+          "file": "web-gpt/papercheck.js",
+          "evidence": "Crossref에 연결하지 못했어요"
+        }
+      ],
+      "char_count": 155,
+      "content_hash": "c4c3bc15cec23054"
+    },
+    {
+      "id": "LC-FAQ-001#001",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "회원가입이나 로그인이 필요한가요?",
+      "part": "1/1",
+      "text": "아니요. 방문자는 로그인 없이 모든 공개 기능을 사용합니다. 랩나침반 로그인 화면은 관리자용 화면에만 있습니다. 다만 본인의 Google 프로젝트로 Gemini를 직접 연결하는 선택 기능을 쓸 때는 Google 로그인이 필요합니다.",
+      "embedding_text": "자주 묻는 질문 > 회원가입이나 로그인이 필요한가요?\n아니요. 방문자는 로그인 없이 모든 공개 기능을 사용합니다. 랩나침반 로그인 화면은 관리자용 화면에만 있습니다. 다만 본인의 Google 프로젝트로 Gemini를 직접 연결하는 선택 기능을 쓸 때는 Google 로그인이 필요합니다.",
+      "keywords": [
+        "회원가입",
+        "로그인",
+        "계정"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/prd.md",
+          "evidence": "로그인 없이 가기로 결정"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "Google 로그인 및 확인"
+        }
+      ],
+      "char_count": 129,
+      "content_hash": "16ab21b079dc67ad"
+    },
+    {
+      "id": "LC-FAQ-001#002",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "저장한 연구실이 다른 기기에서 보이지 않아요.",
+      "part": "1/1",
+      "text": "저장한 연구실, 비교함, 메모는 저장한 브라우저에만 남기 때문입니다. 내 연구실함에서 '백업 파일 저장'을 누르고, 다른 기기에서 '백업 불러오기'로 옮기세요. 브라우저 데이터를 지우면 저장한 내용도 사라지므로 미리 백업하는 것이 좋습니다.",
+      "embedding_text": "자주 묻는 질문 > 저장한 연구실이 다른 기기에서 보이지 않아요.\n저장한 연구실, 비교함, 메모는 저장한 브라우저에만 남기 때문입니다. 내 연구실함에서 '백업 파일 저장'을 누르고, 다른 기기에서 '백업 불러오기'로 옮기세요. 브라우저 데이터를 지우면 저장한 내용도 사라지므로 미리 백업하는 것이 좋습니다.",
+      "keywords": [
+        "저장",
+        "다른 기기",
+        "동기화",
+        "사라짐",
+        "휴대폰"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "저장한 연구실·비교함·메모는 이 브라우저에 저장돼요"
+        }
+      ],
+      "char_count": 134,
+      "content_hash": "5246cd195eaccff5"
+    },
+    {
+      "id": "LC-FAQ-001#003",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "연구실은 몇 곳까지 비교할 수 있나요?",
+      "part": "1/1",
+      "text": "최대 3곳입니다. 다른 곳을 비교하려면 비교함에서 한 곳을 먼저 빼 주세요.",
+      "embedding_text": "자주 묻는 질문 > 연구실은 몇 곳까지 비교할 수 있나요?\n최대 3곳입니다. 다른 곳을 비교하려면 비교함에서 한 곳을 먼저 빼 주세요.",
+      "keywords": [
+        "비교",
+        "개수",
+        "최대",
+        "3곳"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "연구실은 최대 3곳까지 비교할 수 있어요."
+        }
+      ],
+      "char_count": 42,
+      "content_hash": "3daec3f433125d3b"
+    },
+    {
+      "id": "LC-FAQ-001#004",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "연구실에 논문이나 특허가 표시되지 않아요. 실적이 없는 건가요?",
+      "part": "1/1",
+      "text": "그렇지 않습니다. 아직 논문·특허·과제가 연결되지 않은 연구실이 많습니다. '미확인'이나 '—'는 사이트가 자료를 확인하지 못했다는 뜻입니다. 정확한 실적은 연구실 홈페이지나 교수 소개 페이지에서 확인하세요.",
+      "embedding_text": "자주 묻는 질문 > 연구실에 논문이나 특허가 표시되지 않아요. 실적이 없는 건가요?\n그렇지 않습니다. 아직 논문·특허·과제가 연결되지 않은 연구실이 많습니다. '미확인'이나 '—'는 사이트가 자료를 확인하지 못했다는 뜻입니다. 정확한 실적은 연구실 홈페이지나 교수 소개 페이지에서 확인하세요.",
+      "keywords": [
+        "실적 없음",
+        "논문 없음",
+        "빈 칸",
+        "미확인"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/prd.md",
+          "evidence": "연결된 논문·특허·과제가 없는 연구실이 많음"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "실적이 없다는 뜻은 아니에요"
+        }
+      ],
+      "char_count": 116,
+      "content_hash": "e19ec50184a11431"
+    },
+    {
+      "id": "LC-FAQ-001#005",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "분야별 순위는 어떻게 정하나요?",
+      "part": "1/1",
+      "text": "2022~2026년 연구 실적을 같은 분야 안에서만 비교한 점수입니다. 발표량 30%, 지속성 15%, 인용 25%, 학술지 10%, 특허 10%, 과제 10%를 반영합니다. 근거가 있는 논문·발표가 3건 이상이고 피인용 수, 학술지 등급, 특허, 과제 중 하나 이상이 확인된 곳만 계산합니다.\n\n순위 대상은 6개 대학 및 대학원대학에 한정됩니다. 공식 평가나 전국 순위가 아니며, 지도 방식이나 연구실 환경은 반영하지 않습니다.",
+      "embedding_text": "자주 묻는 질문 > 분야별 순위는 어떻게 정하나요?\n2022~2026년 연구 실적을 같은 분야 안에서만 비교한 점수입니다. 발표량 30%, 지속성 15%, 인용 25%, 학술지 10%, 특허 10%, 과제 10%를 반영합니다. 근거가 있는 논문·발표가 3건 이상이고 피인용 수, 학술지 등급, 특허, 과제 중 하나 이상이 확인된 곳만 계산합니다.\n\n순위 대상은 6개 대학 및 대학원대학에 한정됩니다. 공식 평가나 전국 순위가 아니며, 지도 방식이나 연구실 환경은 반영하지 않습니다.",
+      "keywords": [
+        "순위",
+        "점수",
+        "랭킹",
+        "기준",
+        "종합점수"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "공식 평가나 전국 순위로 해석할 수 없습니다"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "논문·발표 3건 이상"
+        }
+      ],
+      "char_count": 240,
+      "content_hash": "a68b8f0b17b0a815"
+    },
+    {
+      "id": "LC-FAQ-001#006",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "모집 공고는 지금도 유효한가요?",
+      "part": "1/1",
+      "text": "화면 안내에 따르면 2026년 12월 17일에 확인한 공고입니다. 마감이 지났거나 이미 충원됐을 수 있으니 지원하기 전에 공고 원문에서 마감 시각과 충원 여부를 확인하세요. 공고를 올리지 않는 연구실도 많으므로, 공고가 없더라도 연구실에 직접 문의해 볼 수 있습니다.",
+      "embedding_text": "자주 묻는 질문 > 모집 공고는 지금도 유효한가요?\n화면 안내에 따르면 2026년 12월 17일에 확인한 공고입니다. 마감이 지났거나 이미 충원됐을 수 있으니 지원하기 전에 공고 원문에서 마감 시각과 충원 여부를 확인하세요. 공고를 올리지 않는 연구실도 많으므로, 공고가 없더라도 연구실에 직접 문의해 볼 수 있습니다.",
+      "keywords": [
+        "모집",
+        "공고",
+        "마감",
+        "유효",
+        "최신"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "지원 전 원문에서 마감 시각과 충원 여부를 확인하세요"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "공고를 올리지 않는 연구실도 많으니"
+        }
+      ],
+      "char_count": 149,
+      "content_hash": "788d6178c55011e2"
+    },
+    {
+      "id": "LC-FAQ-001#007",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "랩나침반이 교수님께 메일을 대신 보내 주나요?",
+      "part": "1/1",
+      "text": "아니요. 초안만 만들어 줍니다. '비교·컨택'에서 초안을 만들고 내용을 확인한 뒤 복사해서 직접 보내야 합니다.",
+      "embedding_text": "자주 묻는 질문 > 랩나침반이 교수님께 메일을 대신 보내 주나요?\n아니요. 초안만 만들어 줍니다. '비교·컨택'에서 초안을 만들고 내용을 확인한 뒤 복사해서 직접 보내야 합니다.",
+      "keywords": [
+        "메일 발송",
+        "대신 보내기",
+        "지원",
+        "연락"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "메일은 발송되지 않아요"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "메일 발송이나 지원은 Agent가 대신 하지 않아요"
+        }
+      ],
+      "char_count": 62,
+      "content_hash": "339cf03ae6e13982"
+    },
+    {
+      "id": "LC-FAQ-001#008",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "AI 요약이나 번역이 안 되는 논문이 있어요. 왜 그런가요?",
+      "part": "1/1",
+      "text": "AI는 공개된 초록을 읽고 답합니다. 공개 초록이 없으면 읽을 수 없습니다. 인문·예술 논문은 공개 초록이 드뭅니다. 초록을 가지고 있다면 논문 화면의 '초록 직접 입력'에 붙여 넣어 사용할 수 있습니다. AI는 앞 6,000자까지 읽습니다.",
+      "embedding_text": "자주 묻는 질문 > AI 요약이나 번역이 안 되는 논문이 있어요. 왜 그런가요?\nAI는 공개된 초록을 읽고 답합니다. 공개 초록이 없으면 읽을 수 없습니다. 인문·예술 논문은 공개 초록이 드뭅니다. 초록을 가지고 있다면 논문 화면의 '초록 직접 입력'에 붙여 넣어 사용할 수 있습니다. AI는 앞 6,000자까지 읽습니다.",
+      "keywords": [
+        "AI 요약",
+        "번역",
+        "초록 없음",
+        "안 됨"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "이 논문은 초록이 없어 AI 읽기를 할 수 없어요"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "초록 직접 입력"
+        }
+      ],
+      "char_count": 135,
+      "content_hash": "483b1639f61e2da2"
+    },
+    {
+      "id": "LC-FAQ-001#009",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "AI 답변을 그대로 믿어도 되나요?",
+      "part": "1/1",
+      "text": "AI는 잘못 답할 수 있으므로 함께 표시되는 근거 문장을 확인하세요. 자료에 없는 내용은 \"확인할 수 없어요\"라고 답하도록 만들었습니다. '자료 밖 일반 설명'으로 표시된 부분은 AI의 배경지식이라 근거 문장이 없습니다.",
+      "embedding_text": "자주 묻는 질문 > AI 답변을 그대로 믿어도 되나요?\nAI는 잘못 답할 수 있으므로 함께 표시되는 근거 문장을 확인하세요. 자료에 없는 내용은 \"확인할 수 없어요\"라고 답하도록 만들었습니다. '자료 밖 일반 설명'으로 표시된 부분은 AI의 배경지식이라 근거 문장이 없습니다.",
+      "keywords": [
+        "AI 정확도",
+        "신뢰",
+        "오류",
+        "근거"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "AI가 잘못 답할 수 있으니 근거 문장을 확인하세요"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "이 자료에서는 확인할 수 없어요"
+        }
+      ],
+      "char_count": 123,
+      "content_hash": "f1ad91cd24dc6c46"
+    },
+    {
+      "id": "LC-FAQ-001#010",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "논문 원문을 볼 수 있나요?",
+      "part": "1/1",
+      "text": "공개된 원문만 볼 수 있습니다. 논문 목록에 '원문 바로 보기'가 있으면 사이트에서 열리고, '출판사 무료 원문'이 있으면 출판사 페이지에서 무료로 읽을 수 있습니다. 유료 논문은 원문 대신 출판사 등의 링크를 안내합니다. 처음 여는 원문은 10~40초 걸릴 수 있습니다.",
+      "embedding_text": "자주 묻는 질문 > 논문 원문을 볼 수 있나요?\n공개된 원문만 볼 수 있습니다. 논문 목록에 '원문 바로 보기'가 있으면 사이트에서 열리고, '출판사 무료 원문'이 있으면 출판사 페이지에서 무료로 읽을 수 있습니다. 유료 논문은 원문 대신 출판사 등의 링크를 안내합니다. 처음 여는 원문은 10~40초 걸릴 수 있습니다.",
+      "keywords": [
+        "원문",
+        "PDF",
+        "무료",
+        "유료 논문",
+        "다운로드"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/openaccess.js",
+          "evidence": "'원문 바로 보기'"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "유료 논문이면 출판사 페이지에서 볼 수 있어요"
+        }
+      ],
+      "char_count": 152,
+      "content_hash": "fa243de003bc1015"
+    },
+    {
+      "id": "LC-FAQ-001#011",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "교수님 인성이나 연구실 분위기를 알 수 있나요?",
+      "part": "1/1",
+      "text": "아니요. 랩나침반은 공개된 연구 자료만 다룹니다. 교수·연구실 평판, 후기, 분위기, 합격 가능성은 제공하지 않습니다. 이런 내용은 연구실 구성원과의 면담 등으로 직접 확인하세요.",
+      "embedding_text": "자주 묻는 질문 > 교수님 인성이나 연구실 분위기를 알 수 있나요?\n아니요. 랩나침반은 공개된 연구 자료만 다룹니다. 교수·연구실 평판, 후기, 분위기, 합격 가능성은 제공하지 않습니다. 이런 내용은 연구실 구성원과의 면담 등으로 직접 확인하세요.",
+      "keywords": [
+        "인성",
+        "평판",
+        "후기",
+        "분위기",
+        "인건비",
+        "합격 가능성"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "평판은 확인된 자료가 없어 다루지 않아요"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "합격 가능성은 공개 자료로 판단할 수 없어요"
+        }
+      ],
+      "char_count": 100,
+      "content_hash": "bc80d00bf175ee54"
+    },
+    {
+      "id": "LC-FAQ-001#012",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "AI에 질문하면 어떤 내용이 전송되나요?",
+      "part": "1/1",
+      "text": "질문과 답변에 필요한 공개 자료(논문 제목·초록, 연구실의 연구 주제와 자료 제목)가 Google Gemini로 전송됩니다. 이메일, 전화번호, 주민등록번호 형태는 가려서 보내지만 이름처럼 형태가 일정하지 않은 정보는 걸러지지 않으니 적지 마세요. 연구실 질문에서는 교수 이름과 연락처를 보내지 않습니다.\n\n직접 추가한 파일은 확인을 받은 뒤에만 관련 부분을 보냅니다. 질문과 답변은 서버에 저장하지 않고 브라우저에만 남으며 '대화 지우기'로 지울 수 있습니다.",
+      "embedding_text": "자주 묻는 질문 > AI에 질문하면 어떤 내용이 전송되나요?\n질문과 답변에 필요한 공개 자료(논문 제목·초록, 연구실의 연구 주제와 자료 제목)가 Google Gemini로 전송됩니다. 이메일, 전화번호, 주민등록번호 형태는 가려서 보내지만 이름처럼 형태가 일정하지 않은 정보는 걸러지지 않으니 적지 마세요. 연구실 질문에서는 교수 이름과 연락처를 보내지 않습니다.\n\n직접 추가한 파일은 확인을 받은 뒤에만 관련 부분을 보냅니다. 질문과 답변은 서버에 저장하지 않고 브라우저에만 남으며 '대화 지우기'로 지울 수 있습니다.",
+      "keywords": [
+        "개인정보",
+        "전송",
+        "Google",
+        "Gemini",
+        "질문 저장"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/lcmcp.js",
+          "evidence": "교수 이름과 연락처는 보내지 않아요"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "function maskPersonal"
+        },
+        {
+          "file": "docs/api-spec.md",
+          "evidence": "질문·답변은 서버에 저장하지 않고"
+        }
+      ],
+      "char_count": 258,
+      "content_hash": "458180781b73ecb9"
+    },
+    {
+      "id": "LC-FAQ-001#013",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "새 논문은 얼마나 자주 추가되나요?",
+      "part": "1/1",
+      "text": "PubMed에 새로 등록된 국내 대학 소속 논문을 매일 자정(한국 시간)에 자동으로 추가합니다. 다만 동명이인 문제 때문에 교수나 연구실과는 연결하지 않고 대학까지만 표시합니다. 논문 인용 수와 철회 공지는 30분마다 일부씩 갱신합니다.",
+      "embedding_text": "자주 묻는 질문 > 새 논문은 얼마나 자주 추가되나요?\nPubMed에 새로 등록된 국내 대학 소속 논문을 매일 자정(한국 시간)에 자동으로 추가합니다. 다만 동명이인 문제 때문에 교수나 연구실과는 연결하지 않고 대학까지만 표시합니다. 논문 인용 수와 철회 공지는 30분마다 일부씩 갱신합니다.",
+      "keywords": [
+        "업데이트",
+        "새 논문",
+        "갱신 주기",
+        "최신"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/auto-collect.md",
+          "evidence": "한국 시간 자정"
+        },
+        {
+          "file": "docs/auto-collect.md",
+          "evidence": "교수와는 연결하지 않음"
+        }
+      ],
+      "char_count": 132,
+      "content_hash": "5c3160e96c7fb8d4"
+    },
+    {
+      "id": "LC-FAQ-001#014",
+      "doc_id": "LC-FAQ-001",
+      "doc_title": "자주 묻는 질문",
+      "section": "AI는 하루에 몇 번까지 쓸 수 있나요?",
+      "part": "1/1",
+      "text": "논문·연구실 AI 기능은 같은 인터넷 주소(IP)에서 1시간에 100회, 전체 이용자를 합쳐 하루 300회까지입니다. 학교처럼 여러 사람이 같은 IP를 쓰면 함께 계산됩니다. 이미 저장된 요약·번역 결과를 다시 볼 때는 횟수에 들어가지 않습니다.",
+      "embedding_text": "자주 묻는 질문 > AI는 하루에 몇 번까지 쓸 수 있나요?\n논문·연구실 AI 기능은 같은 인터넷 주소(IP)에서 1시간에 100회, 전체 이용자를 합쳐 하루 300회까지입니다. 학교처럼 여러 사람이 같은 IP를 쓰면 함께 계산됩니다. 이미 저장된 요약·번역 결과를 다시 볼 때는 횟수에 들어가지 않습니다.",
+      "keywords": [
+        "한도",
+        "제한",
+        "횟수",
+        "하루",
+        "100회",
+        "300회"
+      ],
+      "type": "faq",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/migrations/20261222115500_ai_allow_ip_limit_100.sql",
+          "evidence": ">= 300 then return 'daily'"
+        },
+        {
+          "file": "supabase/migrations/20261222115500_ai_allow_ip_limit_100.sql",
+          "evidence": ">= 100 then return 'ip'"
+        }
+      ],
+      "char_count": 137,
+      "content_hash": "49698c7dba40b3aa"
+    },
+    {
+      "id": "LC-FEAT-001#001",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "연구실 상세 화면",
+      "part": "1/1",
+      "text": "연구실을 누르면 전공·연구 분야, 분야별 실적, 연결 자료를 볼 수 있습니다. 연결 자료는 논문·학회 발표, 특허, 과제·보고서, 연구생 모집 공고, 구성원과 진로 등으로 나뉩니다. 같은 대학의 다른 연구실, 논문, 입학 일정으로도 이동할 수 있습니다.\n\n실적에는 부임 전 실적과 공동연구가 포함될 수 있습니다. 강의·논문 지도 기록만으로 정리한 곳은 현재 재직 여부를 확인할 수 없습니다.",
+      "embedding_text": "주요 기능 설명서 > 연구실 상세 화면\n연구실을 누르면 전공·연구 분야, 분야별 실적, 연결 자료를 볼 수 있습니다. 연결 자료는 논문·학회 발표, 특허, 과제·보고서, 연구생 모집 공고, 구성원과 진로 등으로 나뉩니다. 같은 대학의 다른 연구실, 논문, 입학 일정으로도 이동할 수 있습니다.\n\n실적에는 부임 전 실적과 공동연구가 포함될 수 있습니다. 강의·논문 지도 기록만으로 정리한 곳은 현재 재직 여부를 확인할 수 없습니다.",
+      "keywords": [
+        "연구실 상세",
+        "연결 자료",
+        "전공",
+        "연구 분야",
+        "재직"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function displayDetail(k,y)"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "부임 전 실적과 공동연구도 포함될 수 있습니다"
+        }
+      ],
+      "char_count": 218,
+      "content_hash": "59d0c9d57cae4ed9"
+    },
+    {
+      "id": "LC-FEAT-001#002",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "특허 후보(동명이인 확인 필요)",
+      "part": "1/1",
+      "text": "발명자 이름과 출원 대학이 같은 특허를 자동으로 찾은 결과입니다. 같은 이름의 다른 사람일 수 있어 특허 건수와 순위에는 넣지 않습니다. 특허 원문에서 본인의 특허인지 확인하세요.",
+      "embedding_text": "주요 기능 설명서 > 특허 후보(동명이인 확인 필요)\n발명자 이름과 출원 대학이 같은 특허를 자동으로 찾은 결과입니다. 같은 이름의 다른 사람일 수 있어 특허 건수와 순위에는 넣지 않습니다. 특허 원문에서 본인의 특허인지 확인하세요.",
+      "keywords": [
+        "특허 후보",
+        "동명이인",
+        "발명자"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "특허 건수와 순위에는 넣지 않았어요"
+        }
+      ],
+      "char_count": 100,
+      "content_hash": "68e3321f8ec29d6b"
+    },
+    {
+      "id": "LC-FEAT-001#003",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "연도별 실적 추이와 비교 그래프",
+      "part": "1/1",
+      "text": "비교 그래프는 논문·발표, 평균 피인용, Q1·Q2 비율, 등록 특허, 연구 과제의 다섯 항목을 비교합니다. 연도별 추이는 사이트에 연결된 자료 기준이며 과제는 시작 연도로 셉니다.\n\n숫자는 AI가 만들지 않고 저장된 자료를 집계한 값입니다. 자료가 연결되지 않은 연구실은 그래프가 비어 있을 수 있습니다.",
+      "embedding_text": "주요 기능 설명서 > 연도별 실적 추이와 비교 그래프\n비교 그래프는 논문·발표, 평균 피인용, Q1·Q2 비율, 등록 특허, 연구 과제의 다섯 항목을 비교합니다. 연도별 추이는 사이트에 연결된 자료 기준이며 과제는 시작 연도로 셉니다.\n\n숫자는 AI가 만들지 않고 저장된 자료를 집계한 값입니다. 자료가 연결되지 않은 연구실은 그래프가 비어 있을 수 있습니다.",
+      "keywords": [
+        "추이",
+        "그래프",
+        "차트",
+        "평균 피인용",
+        "Q1",
+        "레이더"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "const LCTrend="
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "'논문·발표','평균 피인용','Q1·Q2 비율','등록 특허','연구 과제'"
+        }
+      ],
+      "char_count": 171,
+      "content_hash": "5e7d03d3879d51d9"
+    },
+    {
+      "id": "LC-FEAT-001#004",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "논문 AI 읽기: 요약·번역·개념·용어",
+      "part": "1/1",
+      "text": "논문 화면의 '자료에 질문'에서 사용합니다.\n\n- 3줄 요약해 줘: 무엇을 연구했는지, 어떻게 했는지, 무엇을 알아냈는지\n- 초록 번역해 줘: 초록을 문장별로 한국어 번역\n- 먼저 알아둘 개념은?: 읽기 전에 알아둘 개념 3~5개\n- 전문 용어 설명해 줘: 초록에 나온 용어 설명\n\n공개 초록이 있거나 초록을 직접 입력한 논문에서만 동작합니다. AI는 Google Gemini를 사용합니다.",
+      "embedding_text": "주요 기능 설명서 > 논문 AI 읽기: 요약·번역·개념·용어\n논문 화면의 '자료에 질문'에서 사용합니다.\n\n- 3줄 요약해 줘: 무엇을 연구했는지, 어떻게 했는지, 무엇을 알아냈는지\n- 초록 번역해 줘: 초록을 문장별로 한국어 번역\n- 먼저 알아둘 개념은?: 읽기 전에 알아둘 개념 3~5개\n- 전문 용어 설명해 줘: 초록에 나온 용어 설명\n\n공개 초록이 있거나 초록을 직접 입력한 논문에서만 동작합니다. AI는 Google Gemini를 사용합니다.",
+      "keywords": [
+        "3줄 요약",
+        "초록 번역",
+        "알아둘 개념",
+        "전문 용어",
+        "AI"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/lcmcp.js",
+          "evidence": "[/^3줄 요약/, 'summary']"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "학생 눈높이로 3줄 요약하라"
+        }
+      ],
+      "char_count": 218,
+      "content_hash": "4bb5e9d16afc2299"
+    },
+    {
+      "id": "LC-FEAT-001#005",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "논문에 질문하기",
+      "part": "1/1",
+      "text": "논문에 대해 500자까지 질문할 수 있습니다. 답변에는 근거로 쓴 초록 문장이나 원문 위치가 최대 4개까지 표시됩니다.\n\n- AI 답변: 초록과 선택한 자료의 관련 부분을 AI가 읽고 답합니다.\n- 근거 찾기: AI에 보내지 않고 자료에서 관련 문장을 찾아 줍니다.\n\n인용 수, 학술지, 저자, DOI처럼 값이 정해진 질문은 AI 대신 저장된 기록으로 답합니다.",
+      "embedding_text": "주요 기능 설명서 > 논문에 질문하기\n논문에 대해 500자까지 질문할 수 있습니다. 답변에는 근거로 쓴 초록 문장이나 원문 위치가 최대 4개까지 표시됩니다.\n\n- AI 답변: 초록과 선택한 자료의 관련 부분을 AI가 읽고 답합니다.\n- 근거 찾기: AI에 보내지 않고 자료에서 관련 문장을 찾아 줍니다.\n\n인용 수, 학술지, 저자, DOI처럼 값이 정해진 질문은 AI 대신 저장된 기록으로 답합니다.",
+      "keywords": [
+        "질문",
+        "근거",
+        "근거 문장",
+        "답변",
+        "근거 찾기"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "외부 전송 없이 관련 문장을 찾습니다"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "근거로 쓴 자료 번호를 evidence에 적는다"
+        }
+      ],
+      "char_count": 202,
+      "content_hash": "08c72d5ee268a670"
+    },
+    {
+      "id": "LC-FEAT-001#006",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "연구실에 질문하기",
+      "part": "1/1",
+      "text": "연구실 상세 화면에서 \"최근에는 무엇을 연구해?\", \"들어가려면 무엇을 공부해야 해?\"처럼 물을 수 있습니다. AI는 연구 주제와 연결된 논문·특허·과제·모집 공고의 제목만 읽습니다. 따라서 연구 결과의 세부 내용은 답하지 못합니다.\n\n연구비, 분위기, 합격 가능성처럼 자료에 없는 내용은 확인할 수 없다고 답합니다. 연결된 자료가 없는 연구실은 답할 수 있는 내용이 적습니다.",
+      "embedding_text": "주요 기능 설명서 > 연구실에 질문하기\n연구실 상세 화면에서 \"최근에는 무엇을 연구해?\", \"들어가려면 무엇을 공부해야 해?\"처럼 물을 수 있습니다. AI는 연구 주제와 연결된 논문·특허·과제·모집 공고의 제목만 읽습니다. 따라서 연구 결과의 세부 내용은 답하지 못합니다.\n\n연구비, 분위기, 합격 가능성처럼 자료에 없는 내용은 확인할 수 없다고 답합니다. 연결된 자료가 없는 연구실은 답할 수 있는 내용이 적습니다.",
+      "keywords": [
+        "연구실 질문",
+        "최근 연구",
+        "무엇을 공부",
+        "제목 목록"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/lcmcp.js",
+          "evidence": "async function labSource(k)"
+        },
+        {
+          "file": "docs/api-test.md",
+          "evidence": "제목만 읽으므로 연구 결과까지는 답하지 못합니다"
+        }
+      ],
+      "char_count": 211,
+      "content_hash": "00f12c3dd57ca0bb"
+    },
+    {
+      "id": "LC-FEAT-001#007",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "연구실 탐색 Agent의 동작 범위",
+      "part": "1/1",
+      "text": "Agent는 네 가지 일만 합니다. 연구실 찾기, 모집 공고 확인, 최근 3년 실적 조회, AI 연구 요약입니다. 모두 읽기 전용입니다.\n\n- 후보는 최대 5곳, AI 요약은 최대 2곳\n- 한 번 실행에 도구 호출 8회, 60초까지\n- 비교함 담기와 전국 재검색은 이용자가 버튼을 눌러야 실행\n\n결과 순서는 주제가 맞는 정도와 자료 유무로 정하며 연구실의 우열을 뜻하지 않습니다. AI를 쓸 수 없으면 정해진 규칙으로 이어서 실행하고 화면에 알립니다.",
+      "embedding_text": "주요 기능 설명서 > 연구실 탐색 Agent의 동작 범위\nAgent는 네 가지 일만 합니다. 연구실 찾기, 모집 공고 확인, 최근 3년 실적 조회, AI 연구 요약입니다. 모두 읽기 전용입니다.\n\n- 후보는 최대 5곳, AI 요약은 최대 2곳\n- 한 번 실행에 도구 호출 8회, 60초까지\n- 비교함 담기와 전국 재검색은 이용자가 버튼을 눌러야 실행\n\n결과 순서는 주제가 맞는 정도와 자료 유무로 정하며 연구실의 우열을 뜻하지 않습니다. AI를 쓸 수 없으면 정해진 규칙으로 이어서 실행하고 화면에 알립니다.",
+      "keywords": [
+        "Agent",
+        "한도",
+        "60초",
+        "도구",
+        "동작 방식",
+        "에이전트"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "const LIMIT = { calls: 8, ms: 60000"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "const TOOLS = {"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "Agent는 자료를 읽기만 하고"
+        }
+      ],
+      "char_count": 252,
+      "content_hash": "6034ab5c9811dff4"
+    },
+    {
+      "id": "LC-FEAT-001#008",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "공개 원문 보기",
+      "part": "1/1",
+      "text": "공개된 논문 원문과 특허 공보를 사이트에서 열 수 있습니다. PubMed Central, Europe PMC, OpenAlex에 공개된 원문, Google Patents의 공보 등을 사용합니다. 출판사가 자동 수신을 막은 논문은 출판사 페이지로 연결합니다.\n\n원문은 이용자가 열 때 받아 임시로만 보관하며, 24시간 동안 쓰지 않으면 지워집니다. 일부 자료는 원본 열람과 저장만 가능하고 번역과 AI 분석은 되지 않습니다.",
+      "embedding_text": "주요 기능 설명서 > 공개 원문 보기\n공개된 논문 원문과 특허 공보를 사이트에서 열 수 있습니다. PubMed Central, Europe PMC, OpenAlex에 공개된 원문, Google Patents의 공보 등을 사용합니다. 출판사가 자동 수신을 막은 논문은 출판사 페이지로 연결합니다.\n\n원문은 이용자가 열 때 받아 임시로만 보관하며, 24시간 동안 쓰지 않으면 지워집니다. 일부 자료는 원본 열람과 저장만 가능하고 번역과 AI 분석은 되지 않습니다.",
+      "keywords": [
+        "원문 보기",
+        "공개 원문",
+        "PDF 저장",
+        "공보",
+        "출처"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/functions/original-fetch/index.ts",
+          "evidence": "PubMed Central 공개 원문"
+        },
+        {
+          "file": "supabase/migrations/20261230081500_original_cache_25mb.sql",
+          "evidence": "interval '24 hours'"
+        },
+        {
+          "file": "docs/auto-collect.md",
+          "evidence": "출판사가 자동 수신을 막으면 우회하지 않고"
+        }
+      ],
+      "char_count": 236,
+      "content_hash": "e2e61ed1c99bdd59"
+    },
+    {
+      "id": "LC-FEAT-001#009",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "논문 번역 방법",
+      "part": "1/1",
+      "text": "초록 번역은 '자료에 질문'에서 바로 할 수 있습니다. 원문을 쪽이나 절 단위로 번역할 때는 논문 노트에서 두 방법 중 하나를 고릅니다.\n\n- 기기 번역: 지원되는 브라우저(PC용 최신 Chrome 등)에서 언어팩을 받아 기기에서 번역\n- Gemini: 이용자가 본인의 Google 무료 프로젝트를 연결해 번역. 결제 계정이 연결된 프로젝트는 사용할 수 없음\n\n번역한 뒤 '나란히 보기'로 원문과 번역문을 함께 볼 수 있습니다. 번역은 참고용입니다.",
+      "embedding_text": "주요 기능 설명서 > 논문 번역 방법\n초록 번역은 '자료에 질문'에서 바로 할 수 있습니다. 원문을 쪽이나 절 단위로 번역할 때는 논문 노트에서 두 방법 중 하나를 고릅니다.\n\n- 기기 번역: 지원되는 브라우저(PC용 최신 Chrome 등)에서 언어팩을 받아 기기에서 번역\n- Gemini: 이용자가 본인의 Google 무료 프로젝트를 연결해 번역. 결제 계정이 연결된 프로젝트는 사용할 수 없음\n\n번역한 뒤 '나란히 보기'로 원문과 번역문을 함께 볼 수 있습니다. 번역은 참고용입니다.",
+      "keywords": [
+        "번역",
+        "기기 번역",
+        "Gemini 연결",
+        "언어팩",
+        "나란히 보기"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "PC용 최신 Chrome에서 언어팩을 설치하거나"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "'나란히 보기'"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "결제 계정이 연결된 프로젝트입니다"
+        }
+      ],
+      "char_count": 251,
+      "content_hash": "cd6a6f26943a8956"
+    },
+    {
+      "id": "LC-FEAT-001#010",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "논문 상태 확인과 인용 수",
+      "part": "1/1",
+      "text": "논문 화면의 '논문 상태 확인'에서 철회·정정 공지, 연구비 지원기관, 이용 조건을 볼 수 있습니다. 출판사 등록이 늦거나 빠질 수 있습니다. 철회 표시가 있는 논문은 원문을 자동으로 열지 않습니다.\n\n연구실의 '논문 인용 현황'은 DOI가 확인된 논문만 더한 값이라 실제보다 적을 수 있습니다. 인용 수는 분야와 발행 시기에 따라 달라 연구실의 우열을 뜻하지 않습니다.",
+      "embedding_text": "주요 기능 설명서 > 논문 상태 확인과 인용 수\n논문 화면의 '논문 상태 확인'에서 철회·정정 공지, 연구비 지원기관, 이용 조건을 볼 수 있습니다. 출판사 등록이 늦거나 빠질 수 있습니다. 철회 표시가 있는 논문은 원문을 자동으로 열지 않습니다.\n\n연구실의 '논문 인용 현황'은 DOI가 확인된 논문만 더한 값이라 실제보다 적을 수 있습니다. 인용 수는 분야와 발행 시기에 따라 달라 연구실의 우열을 뜻하지 않습니다.",
+      "keywords": [
+        "철회",
+        "정정",
+        "인용 수",
+        "라이선스",
+        "Crossref"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/papercheck.js",
+          "evidence": "등록된 철회·정정 공지가 없어요"
+        },
+        {
+          "file": "web-gpt/citations.js",
+          "evidence": "실제보다 적을 수 있어요"
+        }
+      ],
+      "char_count": 207,
+      "content_hash": "c25249ec0ff3cd61"
+    },
+    {
+      "id": "LC-FEAT-001#011",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "연구 주제 동향",
+      "part": "1/1",
+      "text": "연구실과 논문 화면의 '연구 주제 동향'에서 관련 주제의 최근 10년 논문 수(한국·세계)와 최근 5년 국내 기관을 볼 수 있습니다. OpenAlex 공개 자료를 사용하며, 결과는 브라우저에 7일 동안 저장합니다.\n\n주제는 OpenAlex가 자동으로 붙인 분류라 실제 연구 내용과 다를 수 있습니다. 진로 전망을 뜻하지 않습니다.",
+      "embedding_text": "주요 기능 설명서 > 연구 주제 동향\n연구실과 논문 화면의 '연구 주제 동향'에서 관련 주제의 최근 10년 논문 수(한국·세계)와 최근 5년 국내 기관을 볼 수 있습니다. OpenAlex 공개 자료를 사용하며, 결과는 브라우저에 7일 동안 저장합니다.\n\n주제는 OpenAlex가 자동으로 붙인 분류라 실제 연구 내용과 다를 수 있습니다. 진로 전망을 뜻하지 않습니다.",
+      "keywords": [
+        "동향",
+        "트렌드",
+        "OpenAlex",
+        "국내 기관",
+        "논문 수"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/fieldtrend.js",
+          "evidence": "KEEP = 7 * 864e5"
+        },
+        {
+          "file": "web-gpt/README.md",
+          "evidence": "최근 10년 논문 수(한국·세계)와 최근 5년 국내 기관"
+        }
+      ],
+      "char_count": 184,
+      "content_hash": "216dff5a2bd293c1"
+    },
+    {
+      "id": "LC-FEAT-001#012",
+      "doc_id": "LC-FEAT-001",
+      "doc_title": "주요 기능 설명서",
+      "section": "저장되는 정보와 저장되지 않는 정보",
+      "part": "1/1",
+      "text": "브라우저에만 저장: 내 연구실함, 비교함, 메모, AI 대화, 최근 본 논문.\n\n서버에 저장: 화면 이동, 기능 실행, 오류 종류 같은 서비스 로그를 30일 동안 보관합니다. 검색어, 질문, 메모, 메일, 파일 이름은 로그에 저장하지 않습니다. AI 사용 횟수를 제한하기 위해 접속 IP를 기록하며, 2일이 지난 기록은 다음 AI 호출 때 삭제합니다.\n\n이 내용은 소스코드와 개발 문서로 확인한 동작이며, 공식 개인정보처리방침은 아닙니다.",
+      "embedding_text": "주요 기능 설명서 > 저장되는 정보와 저장되지 않는 정보\n브라우저에만 저장: 내 연구실함, 비교함, 메모, AI 대화, 최근 본 논문.\n\n서버에 저장: 화면 이동, 기능 실행, 오류 종류 같은 서비스 로그를 30일 동안 보관합니다. 검색어, 질문, 메모, 메일, 파일 이름은 로그에 저장하지 않습니다. AI 사용 횟수를 제한하기 위해 접속 IP를 기록하며, 2일이 지난 기록은 다음 AI 호출 때 삭제합니다.\n\n이 내용은 소스코드와 개발 문서로 확인한 동작이며, 공식 개인정보처리방침은 아닙니다.",
+      "keywords": [
+        "개인정보",
+        "저장",
+        "로그",
+        "검색어",
+        "IP",
+        "브라우저"
+      ],
+      "type": "feature",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/logging.md",
+          "evidence": "검색어, 질문, 메모, 메일, 파일 이름"
+        },
+        {
+          "file": "docs/logging.md",
+          "evidence": "30일 보관"
+        },
+        {
+          "file": "docs/TECH_DESIGN.md",
+          "evidence": "2일 지난 기록은 다음 AI 호출 때 삭제"
+        }
+      ],
+      "char_count": 245,
+      "content_hash": "b5bb965e7f0317f8"
+    },
+    {
+      "id": "LC-GAP-001#001",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "문의처와 답변 시간",
+      "part": "1/1",
+      "text": "확인 필요: 이용자가 문의할 공식 연락처, 문의 방법, 답변 시간은 소스코드와 공개 화면에서 확인되지 않았습니다.",
+      "embedding_text": "확인 필요 목록 > 문의처와 답변 시간\n확인 필요: 이용자가 문의할 공식 연락처, 문의 방법, 답변 시간은 소스코드와 공개 화면에서 확인되지 않았습니다.",
+      "keywords": [
+        "문의",
+        "고객센터",
+        "연락처",
+        "담당자",
+        "응답 시간"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 63,
+      "content_hash": "d62137cc23242bfe"
+    },
+    {
+      "id": "LC-GAP-001#002",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "잘못된 정보 수정·삭제 요청 방법",
+      "part": "1/1",
+      "text": "확인 필요: 교수나 연구실 정보가 틀렸을 때 수정 또는 삭제를 요청하는 절차는 확인되지 않았습니다.",
+      "embedding_text": "확인 필요 목록 > 잘못된 정보 수정·삭제 요청 방법\n확인 필요: 교수나 연구실 정보가 틀렸을 때 수정 또는 삭제를 요청하는 절차는 확인되지 않았습니다.",
+      "keywords": [
+        "정보 수정",
+        "삭제 요청",
+        "교수 정보 오류",
+        "정정",
+        "게시 중단"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 55,
+      "content_hash": "be54b025c980658d"
+    },
+    {
+      "id": "LC-GAP-001#003",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "개인정보처리방침과 이용약관",
+      "part": "1/1",
+      "text": "확인 필요: 랩나침반의 공식 개인정보처리방침과 이용약관은 공개 화면에서 확인되지 않았습니다. 기능 설명서의 저장 정보 안내는 코드로 확인한 동작일 뿐 공식 정책이 아닙니다.",
+      "embedding_text": "확인 필요 목록 > 개인정보처리방침과 이용약관\n확인 필요: 랩나침반의 공식 개인정보처리방침과 이용약관은 공개 화면에서 확인되지 않았습니다. 기능 설명서의 저장 정보 안내는 코드로 확인한 동작일 뿐 공식 정책이 아닙니다.",
+      "keywords": [
+        "개인정보처리방침",
+        "이용약관",
+        "약관",
+        "정책"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 96,
+      "content_hash": "a40b02adc43b4819"
+    },
+    {
+      "id": "LC-GAP-001#004",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "이용 요금과 유료 전환 계획",
+      "part": "1/1",
+      "text": "확인 필요: 현재 사이트에서 결제 기능은 확인되지 않았습니다. 앞으로의 요금 정책은 확인되지 않았습니다.",
+      "embedding_text": "확인 필요 목록 > 이용 요금과 유료 전환 계획\n확인 필요: 현재 사이트에서 결제 기능은 확인되지 않았습니다. 앞으로의 요금 정책은 확인되지 않았습니다.",
+      "keywords": [
+        "요금",
+        "가격",
+        "무료",
+        "유료",
+        "결제"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 58,
+      "content_hash": "6aa83e3efcf7b6d3"
+    },
+    {
+      "id": "LC-GAP-001#005",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "모집 공고의 정기 갱신 주기",
+      "part": "1/1",
+      "text": "확인 필요: 화면에는 2026년 12월 17일에 확인한 공고라고 표시됩니다. 자동 수집 대상은 인용 수, 공개 원문, 새 논문이며, 모집 공고를 정기적으로 새로 모으는 작업은 소스코드에서 확인되지 않았습니다.",
+      "embedding_text": "확인 필요 목록 > 모집 공고의 정기 갱신 주기\n확인 필요: 화면에는 2026년 12월 17일에 확인한 공고라고 표시됩니다. 자동 수집 대상은 인용 수, 공개 원문, 새 논문이며, 모집 공고를 정기적으로 새로 모으는 작업은 소스코드에서 확인되지 않았습니다.",
+      "keywords": [
+        "모집 공고 갱신",
+        "공고 업데이트",
+        "주기"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "2026년 12월 17일에 확인한 공고입니다"
+        }
+      ],
+      "char_count": 116,
+      "content_hash": "008fd6408d51c312"
+    },
+    {
+      "id": "LC-GAP-001#006",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "새 모집 공고·새 논문 알림",
+      "part": "1/1",
+      "text": "확인 필요: 알림 기능은 README에 보류 항목으로 적혀 있고 구현된 코드는 확인되지 않았습니다. 제공 시기는 확인되지 않았습니다.",
+      "embedding_text": "확인 필요 목록 > 새 모집 공고·새 논문 알림\n확인 필요: 알림 기능은 README에 보류 항목으로 적혀 있고 구현된 코드는 확인되지 않았습니다. 제공 시기는 확인되지 않았습니다.",
+      "keywords": [
+        "알림",
+        "푸시",
+        "이메일 알림",
+        "구독"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "README.md",
+          "evidence": "새 논문·모집 공고 알림"
+        }
+      ],
+      "char_count": 74,
+      "content_hash": "954afb9c2c775378"
+    },
+    {
+      "id": "LC-GAP-001#007",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "내 초록으로 비슷한 연구실 찾기",
+      "part": "1/1",
+      "text": "확인 필요: 논문 화면에서 제목이 비슷한 논문을 추천하는 기능은 있습니다. 내 초록을 넣어 비슷한 연구실을 찾는 기능은 PRD에 확인 필요로 적혀 있습니다.",
+      "embedding_text": "확인 필요 목록 > 내 초록으로 비슷한 연구실 찾기\n확인 필요: 논문 화면에서 제목이 비슷한 논문을 추천하는 기능은 있습니다. 내 초록을 넣어 비슷한 연구실을 찾는 기능은 PRD에 확인 필요로 적혀 있습니다.",
+      "keywords": [
+        "유사 연구실",
+        "내 연구",
+        "초록으로 찾기",
+        "비슷한 연구실"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/prd.md",
+          "evidence": "내 초록으로 연구실을 찾는 기능은 확인 필요"
+        }
+      ],
+      "char_count": 87,
+      "content_hash": "c1aa5745955e13d3"
+    },
+    {
+      "id": "LC-GAP-001#008",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "모바일 앱과 지원 브라우저",
+      "part": "1/1",
+      "text": "확인 필요: 별도의 모바일 앱과 공식 지원 브라우저 목록은 확인되지 않았습니다. 기기 번역에 대해서만 PC용 최신 Chrome을 권하는 안내가 있습니다.",
+      "embedding_text": "확인 필요 목록 > 모바일 앱과 지원 브라우저\n확인 필요: 별도의 모바일 앱과 공식 지원 브라우저 목록은 확인되지 않았습니다. 기기 번역에 대해서만 PC용 최신 Chrome을 권하는 안내가 있습니다.",
+      "keywords": [
+        "앱",
+        "모바일",
+        "아이폰",
+        "안드로이드",
+        "브라우저",
+        "지원 환경"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 85,
+      "content_hash": "618b22b5b7a28b77"
+    },
+    {
+      "id": "LC-GAP-001#009",
+      "doc_id": "LC-GAP-001",
+      "doc_title": "확인 필요 목록",
+      "section": "자료 재사용과 저작권 문의",
+      "part": "1/1",
+      "text": "확인 필요: 랩나침반에 모인 자료를 내려받아 다시 쓰거나 상업적으로 이용할 수 있는지에 관한 정책은 확인되지 않았습니다. 논문별 이용 조건은 '논문 상태 확인' 칸과 출판사 페이지에서 확인해야 합니다.",
+      "embedding_text": "확인 필요 목록 > 자료 재사용과 저작권 문의\n확인 필요: 랩나침반에 모인 자료를 내려받아 다시 쓰거나 상업적으로 이용할 수 있는지에 관한 정책은 확인되지 않았습니다. 논문별 이용 조건은 '논문 상태 확인' 칸과 출판사 페이지에서 확인해야 합니다.",
+      "keywords": [
+        "저작권",
+        "재사용",
+        "데이터 이용",
+        "상업적 이용"
+      ],
+      "type": "needs_confirmation",
+      "access": "public",
+      "status": "needs_confirmation",
+      "version": "1.0.0",
+      "sources": [],
+      "char_count": 112,
+      "content_hash": "6719dd3cd0f9dfaa"
+    },
+    {
+      "id": "LC-GUIDE-001#001",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "서비스 소개",
+      "part": "1/1",
+      "text": "랩나침반은 학부연구생, 석사, 박사과정 진학을 준비하는 학생이 여러 연구실을 비교하도록 돕는 웹사이트입니다. 교수별 논문, 특허, 과제를 한곳에 모아 보여 주고, 논문 요약·번역·질문 기능으로 연구 내용을 이해하도록 돕습니다.\n\n주소는 https://labcompass-kr.github.io 입니다. 방문자는 로그인 없이 사용합니다.",
+      "embedding_text": "랩나침반 사용설명서 > 서비스 소개\n랩나침반은 학부연구생, 석사, 박사과정 진학을 준비하는 학생이 여러 연구실을 비교하도록 돕는 웹사이트입니다. 교수별 논문, 특허, 과제를 한곳에 모아 보여 주고, 논문 요약·번역·질문 기능으로 연구 내용을 이해하도록 돕습니다.\n\n주소는 https://labcompass-kr.github.io 입니다. 방문자는 로그인 없이 사용합니다.",
+      "keywords": [
+        "랩나침반",
+        "소개",
+        "목적",
+        "대상",
+        "주소",
+        "무료"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/prd.md",
+          "evidence": "학부연구생·석사·박사과정 진학을 준비하며"
+        },
+        {
+          "file": "README.md",
+          "evidence": "같은 기준으로 비교"
+        }
+      ],
+      "char_count": 187,
+      "content_hash": "da483e3544d0efa1"
+    },
+    {
+      "id": "LC-GUIDE-001#002",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "화면 구성과 메뉴",
+      "part": "1/1",
+      "text": "위쪽 메뉴는 7개입니다.\n\n- 홈: 검색창, 최근 본 논문, 분야별 연구실, 연구생 모집 공고\n- 연구실 찾기: 교수·연구실, 연구자 후보, 구성원·진로\n- 대학·UST: 대학·캠퍼스, UST 스쿨\n- 연구 성과: 논문·학회 발표, 특허, 과제·보고서\n- 모집 일정: 연구생 모집, 대학원 모집요강, 최근 모집 공고\n- 논문 노트: 논문을 읽고 번역하고 질문하는 공간\n- 비교·컨택: 연구실 비교와 컨택 메일 초안\n\n오른쪽 위에는 '내 연구실함'과 밝게·어둡게 보기 버튼이 있습니다.",
+      "embedding_text": "랩나침반 사용설명서 > 화면 구성과 메뉴\n위쪽 메뉴는 7개입니다.\n\n- 홈: 검색창, 최근 본 논문, 분야별 연구실, 연구생 모집 공고\n- 연구실 찾기: 교수·연구실, 연구자 후보, 구성원·진로\n- 대학·UST: 대학·캠퍼스, UST 스쿨\n- 연구 성과: 논문·학회 발표, 특허, 과제·보고서\n- 모집 일정: 연구생 모집, 대학원 모집요강, 최근 모집 공고\n- 논문 노트: 논문을 읽고 번역하고 질문하는 공간\n- 비교·컨택: 연구실 비교와 컨택 메일 초안\n\n오른쪽 위에는 '내 연구실함'과 밝게·어둡게 보기 버튼이 있습니다.",
+      "keywords": [
+        "메뉴",
+        "홈",
+        "화면",
+        "내 연구실함",
+        "어둡게 보기",
+        "다크 모드"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "const sections="
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "aria-label=\"내 연구실함\""
+        }
+      ],
+      "char_count": 270,
+      "content_hash": "27a05c2c221056af"
+    },
+    {
+      "id": "LC-GUIDE-001#003",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "처음 사용하는 순서",
+      "part": "1/1",
+      "text": "1. 홈 검색창에서 검색 범위를 '연구실·교수'로 두고 대학, 교수, 전공, 연구 주제를 입력합니다.\n2. 결과에서 연구실을 눌러 연구 분야와 연결된 논문·특허·과제를 확인합니다.\n3. 관심 있는 연구실은 '저장'으로 내 연구실함에, '비교'로 비교함에 담습니다.\n4. '비교·컨택'에서 최대 3곳을 나란히 비교합니다.\n5. 논문을 열어 초록을 읽고 요약, 번역, 질문 기능을 사용합니다.\n6. '컨택 메일 쓰기'로 초안을 만들고, 내용을 고친 뒤 복사해 직접 보냅니다.",
+      "embedding_text": "랩나침반 사용설명서 > 처음 사용하는 순서\n1. 홈 검색창에서 검색 범위를 '연구실·교수'로 두고 대학, 교수, 전공, 연구 주제를 입력합니다.\n2. 결과에서 연구실을 눌러 연구 분야와 연결된 논문·특허·과제를 확인합니다.\n3. 관심 있는 연구실은 '저장'으로 내 연구실함에, '비교'로 비교함에 담습니다.\n4. '비교·컨택'에서 최대 3곳을 나란히 비교합니다.\n5. 논문을 열어 초록을 읽고 요약, 번역, 질문 기능을 사용합니다.\n6. '컨택 메일 쓰기'로 초안을 만들고, 내용을 고친 뒤 복사해 직접 보냅니다.",
+      "keywords": [
+        "시작",
+        "사용법",
+        "순서",
+        "처음",
+        "어떻게"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function doSearch(e)"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "컨택 메일 쓰기"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function renderCompare()"
+        }
+      ],
+      "char_count": 263,
+      "content_hash": "2b1698235e4f8ca9"
+    },
+    {
+      "id": "LC-GUIDE-001#004",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "연구실 검색과 필터",
+      "part": "1/1",
+      "text": "검색창 왼쪽에서 검색 범위를 고르고 검색어를 입력합니다. '연구실 찾기'에서는 지역과 대학·기관을 고를 수 있고, 다음 조건으로 좁힐 수 있습니다.\n\n- 명예·재직 확인 필요 제외\n- 순위 산정 대상만\n- 연구실명 공개, 이메일 공개\n- 모집 공고 연결, 연구 성과 연결\n- 이번에 추가한 자료\n\n연구실 결과는 연구 실적순, 관련도순, 이름순, 학교순, 연결 논문순으로 정렬하고 카드 또는 목록으로 볼 수 있습니다. 필터를 모두 지우려면 '초기화'를 누릅니다.",
+      "embedding_text": "랩나침반 사용설명서 > 연구실 검색과 필터\n검색창 왼쪽에서 검색 범위를 고르고 검색어를 입력합니다. '연구실 찾기'에서는 지역과 대학·기관을 고를 수 있고, 다음 조건으로 좁힐 수 있습니다.\n\n- 명예·재직 확인 필요 제외\n- 순위 산정 대상만\n- 연구실명 공개, 이메일 공개\n- 모집 공고 연결, 연구 성과 연결\n- 이번에 추가한 자료\n\n연구실 결과는 연구 실적순, 관련도순, 이름순, 학교순, 연결 논문순으로 정렬하고 카드 또는 목록으로 볼 수 있습니다. 필터를 모두 지우려면 '초기화'를 누릅니다.",
+      "keywords": [
+        "검색",
+        "필터",
+        "지역",
+        "대학",
+        "정렬",
+        "연구실 찾기",
+        "관련도"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "명예·재직 확인 필요 제외"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "'연구 실적순'"
+        }
+      ],
+      "char_count": 257,
+      "content_hash": "743e8610445479ac"
+    },
+    {
+      "id": "LC-GUIDE-001#005",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "논문·특허·과제 검색",
+      "part": "1/1",
+      "text": "- 논문: 제목, 한글 저자명, DOI, PMID로 찾습니다. 검색 항목을 제목, 저자·공동저자, 학술지, DOI로 좁힐 수 있습니다.\n- 특허: 발명 명칭, 발명자, 출원·공개·등록번호로 찾습니다. 진행 단계로 좁힐 수 있습니다.\n- 과제·보고서: 과제명, 연구 기관, 교수명으로 찾습니다.\n\n연도 범위를 정할 수 있고 '최근 5년' 버튼도 있습니다. 이름으로 찾으면 동명이인이 섞일 수 있으니 소속을 함께 확인하세요.",
+      "embedding_text": "랩나침반 사용설명서 > 논문·특허·과제 검색\n- 논문: 제목, 한글 저자명, DOI, PMID로 찾습니다. 검색 항목을 제목, 저자·공동저자, 학술지, DOI로 좁힐 수 있습니다.\n- 특허: 발명 명칭, 발명자, 출원·공개·등록번호로 찾습니다. 진행 단계로 좁힐 수 있습니다.\n- 과제·보고서: 과제명, 연구 기관, 교수명으로 찾습니다.\n\n연도 범위를 정할 수 있고 '최근 5년' 버튼도 있습니다. 이름으로 찾으면 동명이인이 섞일 수 있으니 소속을 함께 확인하세요.",
+      "keywords": [
+        "논문 검색",
+        "저자명",
+        "특허",
+        "과제",
+        "DOI",
+        "PMID",
+        "연도"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "논문 제목, 한글 저자명, DOI, PMID"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "발명 명칭, 발명자, 출원·공개·등록번호"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "한글 이름으로 공동저자도 찾을 수 있습니다"
+        }
+      ],
+      "char_count": 235,
+      "content_hash": "fdd47c711cbc4d29"
+    },
+    {
+      "id": "LC-GUIDE-001#006",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "연구실 저장과 메모",
+      "part": "1/1",
+      "text": "연구실의 '저장' 버튼을 누르면 내 연구실함에 담깁니다. 다시 누르면 빠집니다. 내 연구실함에서는 연구실마다 메모를 5,000자까지 쓸 수 있습니다.\n\n저장한 연구실, 비교함, 메모는 지금 쓰는 브라우저에만 저장됩니다. 다른 기기나 다른 브라우저에는 자동으로 옮겨지지 않습니다.",
+      "embedding_text": "랩나침반 사용설명서 > 연구실 저장과 메모\n연구실의 '저장' 버튼을 누르면 내 연구실함에 담깁니다. 다시 누르면 빠집니다. 내 연구실함에서는 연구실마다 메모를 5,000자까지 쓸 수 있습니다.\n\n저장한 연구실, 비교함, 메모는 지금 쓰는 브라우저에만 저장됩니다. 다른 기기나 다른 브라우저에는 자동으로 옮겨지지 않습니다.",
+      "keywords": [
+        "저장",
+        "내 연구실함",
+        "메모",
+        "북마크",
+        "즐겨찾기"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function renderSaved()"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function savePrefs()"
+        }
+      ],
+      "char_count": 155,
+      "content_hash": "18c14a1ea0b5b5eb"
+    },
+    {
+      "id": "LC-GUIDE-001#007",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "다른 기기로 옮기기(백업)",
+      "part": "1/1",
+      "text": "1. 내 연구실함에서 '백업 파일 저장'을 누릅니다.\n2. 저장된 JSON 파일을 다른 기기로 옮깁니다.\n3. 다른 기기의 내 연구실함에서 '백업 불러오기'로 그 파일을 고릅니다.\n\n백업에는 저장한 연구실, 비교함, 메모가 들어갑니다. AI 대화와 메일 초안은 들어가지 않습니다. 불러오면 기존 목록과 합쳐지며, 그 기기에 이미 있는 메모는 바뀌지 않습니다.",
+      "embedding_text": "랩나침반 사용설명서 > 다른 기기로 옮기기(백업)\n1. 내 연구실함에서 '백업 파일 저장'을 누릅니다.\n2. 저장된 JSON 파일을 다른 기기로 옮깁니다.\n3. 다른 기기의 내 연구실함에서 '백업 불러오기'로 그 파일을 고릅니다.\n\n백업에는 저장한 연구실, 비교함, 메모가 들어갑니다. AI 대화와 메일 초안은 들어가지 않습니다. 불러오면 기존 목록과 합쳐지며, 그 기기에 이미 있는 메모는 바뀌지 않습니다.",
+      "keywords": [
+        "백업",
+        "기기 변경",
+        "복원",
+        "옮기기",
+        "불러오기",
+        "동기화"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function lcBackupSave()"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "async function lcBackupLoad(file)"
+        }
+      ],
+      "char_count": 200,
+      "content_hash": "22e223cf5d06db69"
+    },
+    {
+      "id": "LC-GUIDE-001#008",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "연구실 비교하기",
+      "part": "1/1",
+      "text": "연구실의 '비교' 버튼을 누르면 비교함에 담깁니다. 최대 3곳입니다. '비교·컨택' 메뉴에서 비교표와 그래프, 연도별 실적 추이를 볼 수 있습니다. 추이는 논문·발표, 특허, 과제·보고서별로 최근 5년, 최근 10년, 전체 기간을 고를 수 있습니다.\n\n비교표의 '—'는 확인된 자료가 없다는 뜻이며, 실적이 없다는 뜻은 아닙니다.",
+      "embedding_text": "랩나침반 사용설명서 > 연구실 비교하기\n연구실의 '비교' 버튼을 누르면 비교함에 담깁니다. 최대 3곳입니다. '비교·컨택' 메뉴에서 비교표와 그래프, 연도별 실적 추이를 볼 수 있습니다. 추이는 논문·발표, 특허, 과제·보고서별로 최근 5년, 최근 10년, 전체 기간을 고를 수 있습니다.\n\n비교표의 '—'는 확인된 자료가 없다는 뜻이며, 실적이 없다는 뜻은 아닙니다.",
+      "keywords": [
+        "비교",
+        "비교함",
+        "3곳",
+        "비교표",
+        "그래프",
+        "실적 추이"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "연구실은 최대 3곳까지 비교할 수 있어요."
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "연도별 실적 추이"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function orgTable(labs)"
+        }
+      ],
+      "char_count": 184,
+      "content_hash": "ad464a7eda59308e"
+    },
+    {
+      "id": "LC-GUIDE-001#009",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "컨택 메일 초안 만들기",
+      "part": "1/1",
+      "text": "1. '비교·컨택'에서 문의할 연구실을 고릅니다. 비교하거나 저장한 연구실이 목록에 나옵니다.\n2. 지원 과정, 문체, 이름, 소속·전공, 관심 연구 주제, 연구 경험을 입력합니다.\n3. '초안 만들기'를 누르고 대괄호로 표시된 빈 곳을 채웁니다.\n4. '초안 복사'를 눌러 본인의 메일에 붙여 넣습니다.\n\n랩나침반은 메일을 보내지 않습니다. 초안은 정해진 양식에 입력값을 넣어 만들며, 보내기 전에 호칭과 내용을 확인해야 합니다. 초안은 브라우저에 저장되지 않으므로 새로고침하기 전에 복사해 두세요.",
+      "embedding_text": "랩나침반 사용설명서 > 컨택 메일 초안 만들기\n1. '비교·컨택'에서 문의할 연구실을 고릅니다. 비교하거나 저장한 연구실이 목록에 나옵니다.\n2. 지원 과정, 문체, 이름, 소속·전공, 관심 연구 주제, 연구 경험을 입력합니다.\n3. '초안 만들기'를 누르고 대괄호로 표시된 빈 곳을 채웁니다.\n4. '초안 복사'를 눌러 본인의 메일에 붙여 넣습니다.\n\n랩나침반은 메일을 보내지 않습니다. 초안은 정해진 양식에 입력값을 넣어 만들며, 보내기 전에 호칭과 내용을 확인해야 합니다. 초안은 브라우저에 저장되지 않으므로 새로고침하기 전에 복사해 두세요.",
+      "keywords": [
+        "컨택",
+        "메일",
+        "이메일",
+        "초안",
+        "복사",
+        "발송"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "메일은 발송되지 않아요"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "function orgGenerate(key)"
+        }
+      ],
+      "char_count": 280,
+      "content_hash": "5042d8d659ac04ef"
+    },
+    {
+      "id": "LC-GUIDE-001#010",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "논문 노트 사용하기",
+      "part": "1/1",
+      "text": "논문 노트에서는 원문을 보면서 번역하고 질문할 수 있습니다. 자료는 5개까지 담습니다.\n\n추가할 수 있는 파일은 PDF, TXT, Markdown입니다.\n\n- PDF: 25MB, 300쪽까지\n- TXT·Markdown: 5MB까지\n- 본문 글자: 120만 자까지\n\n추가한 파일은 탭을 닫거나 새로고침하면 지워집니다. 글자가 없는 스캔 PDF는 문자 인식(OCR)을 한 뒤 추가해야 합니다.",
+      "embedding_text": "랩나침반 사용설명서 > 논문 노트 사용하기\n논문 노트에서는 원문을 보면서 번역하고 질문할 수 있습니다. 자료는 5개까지 담습니다.\n\n추가할 수 있는 파일은 PDF, TXT, Markdown입니다.\n\n- PDF: 25MB, 300쪽까지\n- TXT·Markdown: 5MB까지\n- 본문 글자: 120만 자까지\n\n추가한 파일은 탭을 닫거나 새로고침하면 지워집니다. 글자가 없는 스캔 PDF는 문자 인식(OCR)을 한 뒤 추가해야 합니다.",
+      "keywords": [
+        "논문 노트",
+        "PDF",
+        "업로드",
+        "번역",
+        "파일 추가",
+        "용량"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "자료를 5개까지 담아"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "const cap=type==='PDF'?25:5"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "파일이 300쪽을 넘습니다"
+        },
+        {
+          "file": "web-gpt/reader.js",
+          "evidence": "추가한 파일은 이 탭을 닫거나 새로고침하면 지워집니다"
+        }
+      ],
+      "char_count": 217,
+      "content_hash": "926c62089a858627"
+    },
+    {
+      "id": "LC-GUIDE-001#011",
+      "doc_id": "LC-GUIDE-001",
+      "doc_title": "랩나침반 사용설명서",
+      "section": "연구실 탐색 Agent 사용하기",
+      "part": "1/1",
+      "text": "1. 홈 검색창 아래 '조건에 맞는 연구실 찾아 주는 Agent'를 누릅니다.\n2. 관심 연구 주제를 적습니다. 예: 부산에서 배터리 연구하는 석사 자리\n3. 필요하면 지역, 희망 과정, 모집 공고 우선 여부를 고릅니다.\n4. '찾아 보기'를 누르면 후보를 최대 5곳까지 찾은 이유와 함께 보여 줍니다.\n5. 마음에 드는 곳을 골라 내 연구실함이나 비교함에 담거나 결과를 파일로 저장합니다.\n\n입력한 문장은 AI 사용을 켜면 Google Gemini로 전달되므로 이름이나 연락처는 적지 마세요.",
+      "embedding_text": "랩나침반 사용설명서 > 연구실 탐색 Agent 사용하기\n1. 홈 검색창 아래 '조건에 맞는 연구실 찾아 주는 Agent'를 누릅니다.\n2. 관심 연구 주제를 적습니다. 예: 부산에서 배터리 연구하는 석사 자리\n3. 필요하면 지역, 희망 과정, 모집 공고 우선 여부를 고릅니다.\n4. '찾아 보기'를 누르면 후보를 최대 5곳까지 찾은 이유와 함께 보여 줍니다.\n5. 마음에 드는 곳을 골라 내 연구실함이나 비교함에 담거나 결과를 파일로 저장합니다.\n\n입력한 문장은 AI 사용을 켜면 Google Gemini로 전달되므로 이름이나 연락처는 적지 마세요.",
+      "keywords": [
+        "Agent",
+        "에이전트",
+        "연구실 추천",
+        "조건",
+        "AI 탐색"
+      ],
+      "type": "guide",
+      "access": "public",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "조건에 맞는 연구실 찾아 주는 Agent"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "최대 2곳은 AI로 연구 내용 요약"
+        }
+      ],
+      "char_count": 276,
+      "content_hash": "a40f0d1cf60a843b"
+    },
+    {
+      "id": "LC-OPS-001#001",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "운영 상태 확인 기준",
+      "part": "1/1",
+      "text": "운영 모니터링 화면(monitor.html)에서 관리자 계정으로 확인합니다.\n\n- DB 용량: 430MB 이상 경고, 440MB 이상 위험, 무료 한도 500MB\n- 방문자 오류율(24시간): 3% 이상이고 2건 이상이면 경고, 10% 이상이고 3건 이상이면 위험\n- 자동 수집: 원문 확인 30분, 인용 수 90분, 새 논문 26시간 넘게 정상 종료가 없으면 경고\n\n값을 받지 못하면 '확인 불가'로 표시합니다. 알림 메일은 보내지 않으므로 화면을 직접 열어야 합니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > 운영 상태 확인 기준\n운영 모니터링 화면(monitor.html)에서 관리자 계정으로 확인합니다.\n\n- DB 용량: 430MB 이상 경고, 440MB 이상 위험, 무료 한도 500MB\n- 방문자 오류율(24시간): 3% 이상이고 2건 이상이면 경고, 10% 이상이고 3건 이상이면 위험\n- 자동 수집: 원문 확인 30분, 인용 수 90분, 새 논문 26시간 넘게 정상 종료가 없으면 경고\n\n값을 받지 못하면 '확인 불가'로 표시합니다. 알림 메일은 보내지 않으므로 화면을 직접 열어야 합니다.",
+      "keywords": [
+        "모니터링",
+        "정상",
+        "경고",
+        "위험",
+        "기준",
+        "DB 용량",
+        "오류율"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/monitoring.md",
+          "evidence": "440MB 이상"
+        },
+        {
+          "file": "web-gpt/monitor-rules.js",
+          "evidence": "db: { warn: 430, bad: 440, max: 500 }"
+        }
+      ],
+      "char_count": 263,
+      "content_hash": "ce686ff4f44cb99c"
+    },
+    {
+      "id": "LC-OPS-001#002",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "DB 용량이 기준을 넘었을 때",
+      "part": "1/1",
+      "text": "440MB를 넘으면 공개 원문 확인이 멈추고, 470MB를 넘으면 새 논문 추가가 멈춥니다. 줄어들면 다음 실행부터 다시 돕니다.\n\n1. 모니터링 화면에서 큰 표를 확인합니다.\n2. 임시 원문의 빈자리가 크면 `vacuum full public.original_cache;`를 실행합니다. 실행하는 몇 초 동안 원문 열기가 멈춥니다. 매일 새벽 4시 10분에도 자동으로 정리합니다.\n3. 줄일 자료가 없으면 유료 요금제로 용량을 늘리는 방법을 검토합니다.\n\n논문·연구실 자료를 임의로 지우지 마세요. 95번 표(새 논문)는 행 순서가 논문 번호라 행을 지우거나 끼워 넣으면 안 됩니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > DB 용량이 기준을 넘었을 때\n440MB를 넘으면 공개 원문 확인이 멈추고, 470MB를 넘으면 새 논문 추가가 멈춥니다. 줄어들면 다음 실행부터 다시 돕니다.\n\n1. 모니터링 화면에서 큰 표를 확인합니다.\n2. 임시 원문의 빈자리가 크면 `vacuum full public.original_cache;`를 실행합니다. 실행하는 몇 초 동안 원문 열기가 멈춥니다. 매일 새벽 4시 10분에도 자동으로 정리합니다.\n3. 줄일 자료가 없으면 유료 요금제로 용량을 늘리는 방법을 검토합니다.\n\n논문·연구실 자료를 임의로 지우지 마세요. 95번 표(새 논문)는 행 순서가 논문 번호라 행을 지우거나 끼워 넣으면 안 됩니다.",
+      "keywords": [
+        "DB 용량",
+        "440MB",
+        "임시 원문",
+        "정리",
+        "수집 중단"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/monitoring.md",
+          "evidence": "임시 원문 보관 상한을 25MB로 낮추고"
+        },
+        {
+          "file": "web-gpt/monitor-rules.js",
+          "evidence": "vacuum full public.original_cache"
+        }
+      ],
+      "char_count": 327,
+      "content_hash": "9cb9efe09f1aa46b"
+    },
+    {
+      "id": "LC-OPS-001#003",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "자동 수집이 멈추거나 실패할 때",
+      "part": "1/1",
+      "text": "1. 수집 관리 화면(admin.html)에서 최근 기록과 오류를 봅니다.\n2. 자동 실행이 꺼져 있으면 Supabase의 Integrations > Cron에서 다시 켭니다.\n3. 인용 수 수집은 '실패한 논문 다시 받기' 또는 DOI 입력으로 다시 받습니다. DOI는 한 번에 최대 200개입니다.\n4. 원인이 분명하지 않으면 Edge Functions 로그를 확인합니다.\n\n외부 서비스 한도로 일부만 끝난 실행은 `partial`로 기록하고 다음 실행에서 이어갑니다. 실패로 세지 않습니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > 자동 수집이 멈추거나 실패할 때\n1. 수집 관리 화면(admin.html)에서 최근 기록과 오류를 봅니다.\n2. 자동 실행이 꺼져 있으면 Supabase의 Integrations > Cron에서 다시 켭니다.\n3. 인용 수 수집은 '실패한 논문 다시 받기' 또는 DOI 입력으로 다시 받습니다. DOI는 한 번에 최대 200개입니다.\n4. 원인이 분명하지 않으면 Edge Functions 로그를 확인합니다.\n\n외부 서비스 한도로 일부만 끝난 실행은 `partial`로 기록하고 다음 실행에서 이어갑니다. 실패로 세지 않습니다.",
+      "keywords": [
+        "자동 수집",
+        "Cron",
+        "실패",
+        "재수집",
+        "Crossref",
+        "partial"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/auto-collect.md",
+          "evidence": "실패하면 1초, 3초, 9초"
+        },
+        {
+          "file": "web-gpt/admin.html",
+          "evidence": "실패한 논문 다시 받기"
+        },
+        {
+          "file": "web-gpt/monitor-rules.js",
+          "evidence": "Cron에서 작업을 다시 켜세요"
+        }
+      ],
+      "char_count": 277,
+      "content_hash": "43d4e92d44e3a152"
+    },
+    {
+      "id": "LC-OPS-001#004",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "AI 기능 오류 코드",
+      "part": "1/1",
+      "text": "논문·연구실 AI 함수(ai-read)의 응답 코드입니다.\n\n- 400: 논문 번호나 질문이 비었거나 형식 오류, 초록이 너무 김\n- 401: 인증 헤더 없음\n- 404: 저장된 논문이 없고 초록도 보내지 않음\n- 422: 초록이나 연구실 자료가 없음\n- 429: 이용 한도 초과\n- 502: Gemini 오류. 서버가 최대 4번 시도한 뒤 반환\n- 503: Gemini 키 미설정, 호출 제한 확인 실패, DB 읽기 실패\n\n503이 이어지면 서버 비밀값에 AI 키가 등록되어 있는지 확인합니다. 키 값은 문서, 로그, 질문에 적지 않습니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > AI 기능 오류 코드\n논문·연구실 AI 함수(ai-read)의 응답 코드입니다.\n\n- 400: 논문 번호나 질문이 비었거나 형식 오류, 초록이 너무 김\n- 401: 인증 헤더 없음\n- 404: 저장된 논문이 없고 초록도 보내지 않음\n- 422: 초록이나 연구실 자료가 없음\n- 429: 이용 한도 초과\n- 502: Gemini 오류. 서버가 최대 4번 시도한 뒤 반환\n- 503: Gemini 키 미설정, 호출 제한 확인 실패, DB 읽기 실패\n\n503이 이어지면 서버 비밀값에 AI 키가 등록되어 있는지 확인합니다. 키 값은 문서, 로그, 질문에 적지 않습니다.",
+      "keywords": [
+        "오류 코드",
+        "400",
+        "404",
+        "422",
+        "429",
+        "502",
+        "503",
+        "ai-read"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "docs/api-spec.md",
+          "evidence": "503 | Gemini 키 미설정"
+        },
+        {
+          "file": "supabase/functions/ai-read/index.ts",
+          "evidence": "ai_not_configured"
+        }
+      ],
+      "char_count": 303,
+      "content_hash": "ba3919fda37b6c59"
+    },
+    {
+      "id": "LC-OPS-001#005",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "Agent의 AI 판단만 끄기",
+      "part": "1/1",
+      "text": "AI 판단 호출은 전체 1분 8회, 하루 600회, IP당 1시간 200회까지입니다. 한도를 넘거나 실패하면 정해진 규칙으로 자동 전환되므로 Agent는 계속 동작합니다.\n\nAI 판단만 끄려면 서버 설정 `LAB_AGENT_AI`를 `off`로 하거나 사이트 설정에 `agentAI: false`를 넣습니다. Agent 전체를 없애려면 index.html에서 agent.js를 부르는 줄을 지웁니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > Agent의 AI 판단만 끄기\nAI 판단 호출은 전체 1분 8회, 하루 600회, IP당 1시간 200회까지입니다. 한도를 넘거나 실패하면 정해진 규칙으로 자동 전환되므로 Agent는 계속 동작합니다.\n\nAI 판단만 끄려면 서버 설정 `LAB_AGENT_AI`를 `off`로 하거나 사이트 설정에 `agentAI: false`를 넣습니다. Agent 전체를 없애려면 index.html에서 agent.js를 부르는 줄을 지웁니다.",
+      "keywords": [
+        "Agent 끄기",
+        "agentAI",
+        "LAB_AGENT_AI",
+        "비활성화"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "supabase/functions/lab-agent/index.ts",
+          "evidence": "LAB_AGENT_AI"
+        },
+        {
+          "file": "web-gpt/agent.js",
+          "evidence": "agentAI: false"
+        },
+        {
+          "file": "supabase/migrations/20261230014000_agent_plan_limit.sql",
+          "evidence": ">= 8 then return 'minute'"
+        }
+      ],
+      "char_count": 223,
+      "content_hash": "2315f0bbd98c8243"
+    },
+    {
+      "id": "LC-OPS-001#006",
+      "doc_id": "LC-OPS-001",
+      "doc_title": "운영자 오류 대응 안내서",
+      "section": "추가 기능을 되돌리는 방법",
+      "part": "1/1",
+      "text": "아래 기능은 서로 독립된 파일이라 index.html에서 해당 스크립트 줄만 지우면 꺼집니다.\n\n- 인용 현황: citations.js\n- 공개 원문 표시: openaccess.js\n- 연구 주제 동향: fieldtrend.js\n- 논문 상태 확인: papercheck.js\n- 서비스 로그: log.js\n- 연구실 탐색 Agent: agent.js\n\n자동 수집은 Supabase Cron에서 작업별로 멈춥니다.",
+      "embedding_text": "운영자 오류 대응 안내서 > 추가 기능을 되돌리는 방법\n아래 기능은 서로 독립된 파일이라 index.html에서 해당 스크립트 줄만 지우면 꺼집니다.\n\n- 인용 현황: citations.js\n- 공개 원문 표시: openaccess.js\n- 연구 주제 동향: fieldtrend.js\n- 논문 상태 확인: papercheck.js\n- 서비스 로그: log.js\n- 연구실 탐색 Agent: agent.js\n\n자동 수집은 Supabase Cron에서 작업별로 멈춥니다.",
+      "keywords": [
+        "되돌리기",
+        "롤백",
+        "비활성화",
+        "스크립트 제거"
+      ],
+      "type": "operations",
+      "access": "admin",
+      "status": "verified",
+      "version": "1.0.0",
+      "sources": [
+        {
+          "file": "web-gpt/README.md",
+          "evidence": "없애려면 index.html의 `citations.js` 줄만 지우면 됨"
+        },
+        {
+          "file": "docs/logging.md",
+          "evidence": "수집이 바로 멈춥니다"
+        }
+      ],
+      "char_count": 230,
+      "content_hash": "c9e02d96d60efea2"
+    }
+  ]
+}
